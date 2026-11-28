@@ -22,19 +22,17 @@ function updateReport(deals) {
     const today = midnight(now);
     let dailyProfit = 0;
     const dated = [];
-    let opening = 0;
     let unknown = 0;
     const sales = [];
     for (const deal of deals) {
         const date = dealDate(deal);
-        const profit = calculateProfit(deal.buyPrice, deal.sellPrice, deal.useTax);
         if (!date) {
-            opening += profit;
             unknown++;
             continue;
         }
+        const profit = calculateProfit(deal.buyPrice, deal.sellPrice, deal.useTax);
         const day = midnight(date);
-        const point = {time: date.getTime(), name: deal.name, price: deal.sellPrice, profit};
+        const point = {time: date.getTime(), name: deal.name, profit};
         dated.push(point);
         if (day === today) {
             dailyProfit += profit;
@@ -48,8 +46,8 @@ function updateReport(deals) {
     daily.textContent = formatMoney(dailyProfit, true);
     daily.className = (dailyProfit) >= 0 ? 'profit-positive' : 'profit-negative';
     document.getElementById('legacy-note').textContent = unknown
-        ? `Сделок без даты: ${unknown}. Их прибыль включена в начальный остаток: ${formatMoney(opening)}.` : '';
-    updateTradeChart('profit-plot', dated, opening);
+        ? `Сделок без даты: ${unknown}. Они учтены в общей статистике.` : '';
+    updateTradeChart('profit-plot', dated);
 }
 
 function updateStats(deals) {

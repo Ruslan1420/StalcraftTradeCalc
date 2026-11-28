@@ -3,21 +3,26 @@ const priceFormat = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2});
 const fullDate = new Intl.DateTimeFormat('ru-RU', {dateStyle: 'short', timeStyle: 'medium'});
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 
+function profitSign(profit) {
+    if (profit > 0) return 'positive';
+    if (profit < 0) return 'negative';
+    return 'neutral';
+}
+
 function axisStep(range, count) {
     const raw = range / count;
     const magnitude = 10 ** Math.floor(Math.log10(raw));
     return ([1, 2, 5, 10].find(n => n * magnitude >= raw) || 10) * magnitude;
 }
 
-function updateTradeChart(id, sales, opening = 0) {
+function updateTradeChart(id, sales) {
     if (!tradeCharts.has(id)) tradeCharts.set(id, new TradeChart(id));
-    tradeCharts.get(id).update(sales, opening);
+    tradeCharts.get(id).update(sales);
 }
 
 class TradeChart {
     constructor(id) {
         this.root = document.getElementById(id);
-        this.cumulative = id === 'profit-plot';
         this.root.innerHTML = `<div class="plot-controls">
             <button type="button" data-action="out" aria-label="Отдалить график">−</button>
             <output>1×</output><button type="button" data-action="in" aria-label="Приблизить график">+</button>
@@ -65,24 +70,24 @@ class TradeChart {
         this.resize.observe(this.stage);
     }
 
-    update(sales, opening) {
-        let total = opening;
-        this.points = sales.slice().reverse().sort((a,b) => a.time - b.time).map(sale => {
-            total += sale.profit;
-            return {...sale, value: this.cumulative ? total : sale.price};
-        });
+    update(sales) {
+        this.points = sales.slice().reverse().sort((a, b) => a.time - b.time);
         const present = this.points.length > 0;
         this.stage.hidden = this.controls.hidden = !present;
         this.empty.hidden = present;
         this.tip.hidden = true;
         if (!present) {
             this.zoom = 1;
-            this.empty.textContent = this.cumulative ? 'График появится после первой сделки с датой.' : 'Здесь появятся цены сегодняшних продаж.';
+            this.empty.textContent = this.root.id === 'day-plot'
+                ? 'Сегодня пока нет сделок.'
+                : 'График появится после первой сделки с датой.';
             return;
         }
-        this.opening = opening;
-        let low = Math.min(0, opening), high = Math.max(0, opening);
-        for (const p of this.points) { low = Math.min(low,p.value); high = Math.max(high,p.value); }
+        let low = 0, high = 0;
+        for (const point of this.points) {
+            low = Math.min(low, point.profit);
+            high = Math.max(high, point.profit);
+        }
         const first = this.points[0].time, last = this.points[this.points.length - 1].time;
         const pad = Math.max(1000,(last - first) * 0.025);
         this.xMin = first - pad;
@@ -121,8 +126,10 @@ class TradeChart {
         const amount = this.tip.querySelector('b');
         this.tip.querySelector('strong').textContent = p.name;
         this.tip.querySelector('time').textContent = fullDate.format(p.time);
-        amount.textContent = (p.profit < 0 ? 'Убыток' : 'Прибыль') + ' · ' + priceFormat.format(Math.abs(p.profit)) + ' ₽';
-        amount.className = p.profit < 0 ? 'profit-negative' : 'profit-positive';
+        const sign = profitSign(p.profit);
+        const labels = {positive: 'Прибыль', negative: 'Убыток', neutral: 'Результат'};
+        amount.textContent = `${labels[sign]} · ${priceFormat.format(Math.abs(p.profit))} ₽`;
+        amount.className = `profit-${sign}`;
         this.tip.hidden = false;
         this.tip.style.left = clamp(Number(target.getAttribute('cx'))+10,0,this.stage.clientWidth-this.tip.offsetWidth)+'px';
         this.tip.style.top = clamp(Number(target.getAttribute('cy'))-this.tip.offsetHeight-8,0,this.stage.clientHeight-this.tip.offsetHeight)+'px';
@@ -148,7 +155,7 @@ class TradeChart {
         const X = t => this.left+(t-x0)/dx*this.w;
         const Y = v => bottom-(v-y0)/dy*this.h;
         this.svg.setAttribute('viewBox',`0 0 ${width} 229`);
-        const output = [`<text x="4" y="15">${this.cumulative ? 'Прибыль' : 'Цена'}, ₽</text>`];
+        const output = ['<text x="4" y="15">Прибыль и убыток, ₽</text>'];
         for (let i=Math.ceil(y0/step); i<=Math.floor((y0+dy)/step); i++) {
             const value=i*step, y=Y(value);
             output.push(`<path class="plot-grid" d="M${this.left} ${y}h${this.w}"/><text x="${this.left-6}" y="${y+4}" text-anchor="end">${label(value)}</text>`);
@@ -160,15 +167,33 @@ class TradeChart {
             output.push(`<path class="plot-grid" d="M${x} 24V${bottom+4}"/><text x="${x}" y="${bottom+19}" text-anchor="${i===0?'start':i===ticks?'end':'middle'}">${timeFormat.format(x0+dx*i/ticks)}</text>`);
         }
         const clip = this.root.id+'-clip';
-        output.push(`<path class="plot-axis" d="M${this.left} 24V${bottom}h${this.w}"/><text x="${width-16}" y="226" text-anchor="end">Время</text>
+        output.push(`<path class="plot-axis" d="M${this.left} 24V${bottom}"/><text x="${width-16}" y="226" text-anchor="end">Время</text>
             <defs><clipPath id="${clip}"><rect x="${this.left}" y="24" width="${this.w}" height="${this.h}"/></clipPath></defs><g clip-path="url(#${clip})">`);
-        if(this.cumulative) {
-            const path = this.points.map(p=>`H${X(p.time)}V${Y(p.value)}`).join(' ');
-            output.push(`<path class="balance-line" d="M${X(this.xMin)} ${Y(this.opening)} ${path} H${X(this.xMin+this.xSpan)}"/>`);
+        if (y0 <= 0 && y0 + dy >= 0) {
+            output.push(`<path class="plot-axis plot-zero" d="M${this.left} ${Y(0)}h${this.w}"/>`);
+        }
+        const segments = {positive: [], negative: [], neutral: []};
+        const addSegment = (profit, x1, y1, x2, y2) => {
+            segments[profitSign(profit)].push(`M${x1} ${y1}L${x2} ${y2}`);
+        };
+        for (let i = 1; i < this.points.length; i++) {
+            const previous = this.points[i - 1], current = this.points[i];
+            const x1 = X(previous.time), y1 = Y(previous.profit);
+            const x2 = X(current.time), y2 = Y(current.profit);
+            if (previous.profit * current.profit < 0) {
+                const zeroX = x1 + (x2 - x1) * previous.profit / (previous.profit - current.profit);
+                addSegment(previous.profit, x1, y1, zeroX, Y(0));
+                addSegment(current.profit, zeroX, Y(0), x2, y2);
+            } else {
+                addSegment(previous.profit || current.profit, x1, y1, x2, y2);
+            }
+        }
+        for (const [sign, path] of Object.entries(segments)) {
+            if (path.length) output.push(`<path class="plot-series" data-result="${sign}" d="${path.join(' ')}"/>`);
         }
         this.points.forEach((p,i)=>{
-            if(p.time<x0 || p.time>x0+dx || p.value<y0 || p.value>y0+dy) return;
-            output.push(`<circle tabindex="0" data-point="${i}" cx="${X(p.time)}" cy="${Y(p.value)}" r="4"/>`);
+            if(p.time<x0 || p.time>x0+dx || p.profit<y0 || p.profit>y0+dy) return;
+            output.push(`<circle tabindex="0" data-point="${i}" data-result="${profitSign(p.profit)}" cx="${X(p.time)}" cy="${Y(p.profit)}" r="4"/>`);
         });
         this.svg.innerHTML=output.join('')+'</g>';
         this.controls.querySelector('output').textContent=this.zoom+'×';

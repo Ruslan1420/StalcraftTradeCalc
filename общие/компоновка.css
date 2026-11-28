@@ -4,7 +4,9 @@
 .logo strong { font-size: 19px; }
 .logo small { display: block; color: var(--muted); letter-spacing: .23em; font-size: 12px; }
 .mark { display: grid; place-content: center; width: 38px; height: 44px; color: #171b19; background: var(--amber); clip-path: polygon(0 0,100% 0,100% 72%,50% 100%,0 72%); font: italic 900 26px monospace; padding-bottom: 5px; }
-.mode-switcher { display: grid; gap: 8px; }
+.mode-switcher { display: grid; gap: 20px; }
+.mode-group { display: grid; gap: 6px; }
+.mode-group-label { padding-inline: 12px; color: var(--muted); font-size: .875rem; font-weight: 600; }
 .mode-btn { border: 1px solid transparent; background: transparent; color: var(--muted); text-align: left; border-radius: 6px; padding: 12px; font-weight: 600; }
 .mode-btn.active { color: var(--amber); background: #322d22; border-color: #5c4b31; }
 .mode-btn:hover { background: #2a3030; }

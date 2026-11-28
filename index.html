@@ -7,8 +7,8 @@
     
     <link rel="stylesheet" href="общие/оформление.css">
     <link rel="stylesheet" href="разделы/калькулятор/калькулятор.css">
-    <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=6">
-    <link rel="stylesheet" href="общие/компоновка.css">
+    <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=7">
+    <link rel="stylesheet" href="общие/компоновка.css?v=7">
     
     
 </head>
@@ -18,22 +18,22 @@
         <header class="header" id="sections-menu">
             <div class="logo"><b class="mark">S</b><div><strong>STALCRAFT</strong><small>TRADE TOOLS</small></div></div>
             
-            <div class="mode-switcher">
-                <button class="mode-btn active" data-mode="catalyst">
-                    <i class="fas fa-flask"></i>
-                    <span>Калькулятор сырья</span>
-                </button>
-                <button class="mode-btn" data-mode="resell">
-                    <i class="fas fa-exchange-alt"></i>
-                    <span>Перепродажи</span>
-                </button>
-            </div>
+            <nav class="mode-switcher" aria-label="Разделы сайта">
+                <div class="mode-group" role="group" aria-labelledby="hideout-label">
+                    <div class="mode-group-label" id="hideout-label">Убежище</div>
+                    <button type="button" class="mode-btn active" data-mode="catalyst">Крафты</button>
+                </div>
+                <div class="mode-group" role="group" aria-labelledby="other-label">
+                    <div class="mode-group-label" id="other-label">Прочее</div>
+                    <button type="button" class="mode-btn" data-mode="resell">Перепродажи</button>
+                </div>
+            </nav>
         </header>
         
         <main class="main-content">
 
             <!-- ===== КАЛЬКУЛЯТОР КАТАЛИЗАТОРОВ ===== -->
-            <div id="catalyst-mode" class="mode-panel active"><div class="section-heading"><h1>Калькулятор сырья</h1><p>Рассчитайте выход катализаторов и прибыль от крафта.</p></div>
+            <div id="catalyst-mode" class="mode-panel active"><div class="section-heading"><h1>Калькулятор производства</h1><p>Рассчитайте выход товара и прибыль от крафта</p></div>
                 <div class="top-section">
                     <div class="price-box">
                         <div class="price-control">
@@ -283,7 +283,7 @@
                 <!-- ОБЩАЯ СТАТИСТИКА ПО ВСЕМ СДЕЛКАМ -->
                 <nav class="report-nav" aria-label="Статистика перепродаж">
                     <button type="button" aria-controls="report-all" aria-pressed="true">Общая статистика</button>
-                    <button type="button" aria-controls="report-day" aria-pressed="false">За день</button>
+                    <button type="button" aria-controls="report-day" aria-pressed="false">Статистика за день</button>
                     <button type="button" aria-controls="report-history" aria-pressed="false">История сделок</button>
                 </nav>
                 <section id="report-all">
@@ -309,7 +309,7 @@
                 
                 <!-- История продаж -->
                 <figure class="profit-chart">
-                    <figcaption><h2>Накопленная прибыль</h2></figcaption>
+                    <figcaption><h2>Прибыль и убыток по сделкам</h2></figcaption>
                     <div id="profit-plot"></div>
                     <small id="legacy-note"></small>
                 </figure>
@@ -320,7 +320,7 @@
                         <div>Сделок за день<strong id="daily-count">0</strong></div>
                         <div>Прибыль за день<strong id="daily-profit">0 ₽</strong></div>
                     </div>
-                </div><figure class="day-figure"><figcaption>Цены продаж за день</figcaption>
+                </div><figure class="day-figure"><figcaption>Прибыль и убыток по сделкам за день</figcaption>
                         <div id="day-plot"></div></figure></section>
                 <div class="history-section" id="report-history" hidden>
                     <div class="history-header">
@@ -361,8 +361,8 @@
 
     <script src="общие/хранилище.js"></script>
     <script src="разделы/калькулятор/расчёт-крафта.js"></script>
-    <script src="разделы/перепродажи/графики.js?v=6"></script>
-    <script src="разделы/перепродажи/статистика.js?v=6"></script>
+    <script src="разделы/перепродажи/графики.js?v=7"></script>
+    <script src="разделы/перепродажи/статистика.js?v=7"></script>
     <script src="разделы/перепродажи/сделки.js"></script>
     <script src="приложение.js"></script>
 </body>
