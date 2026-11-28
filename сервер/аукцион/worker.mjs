@@ -54,7 +54,7 @@ async function lookup(request, env, ctx, item, tab, offset) {
         response = await fetch(url, {
             headers: {'Client-Id': env.EXBO_CLIENT_ID, 'Client-Secret': env.EXBO_CLIENT_SECRET, Accept: 'application/json'},
             signal: AbortSignal.timeout(12000),
-            redirect: 'error'
+            redirect: 'manual'
         });
     } catch {
         return errorResponse('EXBO не ответила. Попробуй ещё раз чуть позже.', 502);
