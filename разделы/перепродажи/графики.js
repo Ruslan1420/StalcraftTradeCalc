@@ -2,6 +2,7 @@ const tradeCharts = new Map();
 const priceFormat = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2});
 const fullDate = new Intl.DateTimeFormat('ru-RU', {dateStyle: 'short', timeStyle: 'medium'});
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+const plotTop = 24;
 
 function profitSign(profit) {
     if (profit > 0) return 'positive';
@@ -107,7 +108,7 @@ class TradeChart {
     position(event) {
         const rect = this.svg.getBoundingClientRect();
         return {x: clamp((event.clientX-rect.left-this.left)/this.w,0,1),
-                y: clamp(1-(event.clientY-rect.top-24)/this.h,0,1)};
+                y: clamp(1-(event.clientY-rect.top-plotTop)/this.h,0,1)};
     }
 
     setZoom(level, x = 0.5, y = 0.5) {
@@ -137,7 +138,9 @@ class TradeChart {
 
     draw() {
         const width = this.stage.clientWidth;
-        if (!this.points.length || !width) return;
+        const height = this.stage.clientHeight;
+        const bottom = height - 41;
+        if (!this.points.length || !width || bottom <= plotTop) return;
         this.tip.hidden = true;
         const dx = this.xSpan / this.zoom, dy = this.ySpan / this.zoom;
         this.cx = clamp(this.cx,this.xMin+dx/2,this.xMin+this.xSpan-dx/2);
@@ -150,11 +153,10 @@ class TradeChart {
         const label = v => ticksFormat.format(Math.abs(v)<step*1e-7 ? 0 : v);
         this.left = Math.max(45,Math.max(label(y0).length,label(y0+dy).length)*8+12);
         this.w = Math.max(1,width-this.left-16);
-        this.h = 164;
-        const bottom = 24+this.h;
+        this.h = bottom - plotTop;
         const X = t => this.left+(t-x0)/dx*this.w;
         const Y = v => bottom-(v-y0)/dy*this.h;
-        this.svg.setAttribute('viewBox',`0 0 ${width} 229`);
+        this.svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
         const output = ['<text x="4" y="15">Прибыль и убыток, ₽</text>'];
         for (let i=Math.ceil(y0/step); i<=Math.floor((y0+dy)/step); i++) {
             const value=i*step, y=Y(value);
@@ -164,11 +166,11 @@ class TradeChart {
         const timeFormat = new Intl.DateTimeFormat('ru-RU',dx>=86400000*ticks ? {day:'2-digit',month:'2-digit',year:'2-digit'} : {hour:'2-digit',minute:'2-digit',second:'2-digit',...(dx<ticks*1000 ? {fractionalSecondDigits:3} : {})});
         for(let i=0;i<=ticks;i++) {
             const x=this.left+this.w*i/ticks;
-            output.push(`<path class="plot-grid" d="M${x} 24V${bottom+4}"/><text x="${x}" y="${bottom+19}" text-anchor="${i===0?'start':i===ticks?'end':'middle'}">${timeFormat.format(x0+dx*i/ticks)}</text>`);
+            output.push(`<path class="plot-grid" d="M${x} ${plotTop}V${bottom+4}"/><text x="${x}" y="${bottom+19}" text-anchor="${i===0?'start':i===ticks?'end':'middle'}">${timeFormat.format(x0+dx*i/ticks)}</text>`);
         }
         const clip = this.root.id+'-clip';
-        output.push(`<path class="plot-axis" d="M${this.left} 24V${bottom}"/><text x="${width-16}" y="226" text-anchor="end">Время</text>
-            <defs><clipPath id="${clip}"><rect x="${this.left}" y="24" width="${this.w}" height="${this.h}"/></clipPath></defs><g clip-path="url(#${clip})">`);
+        output.push(`<path class="plot-axis" d="M${this.left} ${plotTop}V${bottom}"/><text x="${width-16}" y="${height-3}" text-anchor="end">Время</text>
+            <defs><clipPath id="${clip}"><rect x="${this.left}" y="${plotTop}" width="${this.w}" height="${this.h}"/></clipPath></defs><g clip-path="url(#${clip})">`);
         if (y0 <= 0 && y0 + dy >= 0) {
             output.push(`<path class="plot-axis plot-zero" d="M${this.left} ${Y(0)}h${this.w}"/>`);
         }
