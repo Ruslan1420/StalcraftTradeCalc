@@ -20,7 +20,8 @@ function midnight(date) {
 function updateReport(deals) {
     const now = new Date();
     const today = midnight(now);
-    const days = new Map();
+    let dailyProfit = 0;
+    const dated = [];
     let opening = 0;
     let unknown = 0;
     const sales = [];
@@ -33,18 +34,22 @@ function updateReport(deals) {
             continue;
         }
         const day = midnight(date);
-        days.set(day, (days.get(day) ?? 0) + profit);
-        if (day === today) sales.push({date, price: deal.sellPrice});
+        const point = {time: date.getTime(), name: deal.name, price: deal.sellPrice, profit};
+        dated.push(point);
+        if (day === today) {
+            dailyProfit += profit;
+            sales.push(point);
+        }
     }
     document.getElementById('report-date').textContent = now.toLocaleDateString('ru-RU', {day:'numeric', month:'long'});
     document.getElementById('daily-count').textContent = sales.length;
-    drawDailyPrices(sales);
+    updateTradeChart('day-plot', sales);
     const daily = document.getElementById('daily-profit');
-    daily.textContent = formatMoney(days.get(today) ?? 0, true);
-    daily.className = (days.get(today) ?? 0) >= 0 ? 'profit-positive' : 'profit-negative';
+    daily.textContent = formatMoney(dailyProfit, true);
+    daily.className = (dailyProfit) >= 0 ? 'profit-positive' : 'profit-negative';
     document.getElementById('legacy-note').textContent = unknown
         ? `Сделок без даты: ${unknown}. Их прибыль включена в начальный остаток: ${formatMoney(opening)}.` : '';
-    drawChart(days, opening, today);
+    updateTradeChart('profit-plot', dated, opening);
 }
 
 function updateStats(deals) {

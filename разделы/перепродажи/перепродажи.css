@@ -35,3 +35,18 @@ th { color: var(--muted); font-size: 14px; }
     from { transform: translateX(100%); opacity: 0; }
     to { transform: translateX(0); opacity: 1; }
 }
+
+.plot-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.plot-controls button { color: #ffcf7a; border: 1px solid #78592b; border-radius: 6px; background: #382a19; min-height: 36px; padding: 4px 12px; }
+.plot-controls button:disabled { opacity: .45; cursor: default; }
+.plot-controls output { min-width: 3ch; text-align: center; font-variant-numeric: tabular-nums; }
+.plot-stage { position: relative; min-width: 0; }
+#day-plot svg,#profit-plot svg { display: block; width: 100%; height: 229px; max-height: none; touch-action: none; }
+.plot-stage text,#day-plot .plot-stage text { font: 12px system-ui,sans-serif; fill: var(--muted); }
+.plot-grid,.plot-axis,.balance-line { fill: none; stroke: #3b4542; }
+.plot-axis { stroke: #97a59e; }
+.balance-line { stroke: var(--amber); stroke-width: 2; }
+.plot-stage circle { fill: var(--amber); stroke: #1c221e; stroke-width: 1.2; cursor: crosshair; }
+.plot-stage circle:hover,.plot-stage circle:focus { fill: white; outline: none; }
+.plot-tip { position: absolute; pointer-events: none; z-index: 2; display: grid; gap: 3px; max-width: min(260px,100%); overflow-wrap: anywhere; background: #151a19; padding: 9px 12px; border: 1px solid #977644; border-radius: 7px; box-shadow: 0 4px 16px #0006; font-size: 14px; color: #eff2ec; }
+.plot-tip time { color: var(--muted); }
