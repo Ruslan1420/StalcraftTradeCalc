@@ -11,9 +11,12 @@ document.addEventListener('DOMContentLoaded', function() {
         layout.classList.toggle('menu-closed', !open);
         menu.inert = !open;
         menuToggle.setAttribute('aria-expanded', String(open));
-        document.getElementById('menu-label').textContent = open ? 'Скрыть меню' : 'Показать меню';
+        menuToggle.title = open ? 'Свернуть меню' : 'Открыть меню';
+        menuToggle.setAttribute('aria-label', menuToggle.title);
     }
-    menuToggle.addEventListener('click', () => setMenu(menu.inert));
+    const narrowScreen = window.matchMedia('(max-width: 1000px)');
+    setMenu(!narrowScreen.matches);
+    menuToggle.addEventListener('click', () => setMenu(menuToggle.getAttribute('aria-expanded') !== 'true'));
     const reportButtons = document.querySelectorAll('.report-nav button');
     for (const button of reportButtons) {
         button.addEventListener('click', () => {
@@ -36,6 +39,7 @@ document.addEventListener('DOMContentLoaded', function() {
     for (const button of modeBtns) {
         button.addEventListener('click', () => {
             activate(button.dataset.mode);
+            if (narrowScreen.matches) setMenu(false);
             try { localStorage.setItem('stalcraft_mode', button.dataset.mode); } catch {}
         });
     }

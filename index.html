@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stalcraft | Калькулятор и трекер</title>
     
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/styles.css?v=4">
     
     
 </head>
 <body>
     <div class="app-container">
+        <button type="button" id="menu-toggle" aria-label="Свернуть меню" title="Свернуть меню" aria-expanded="true" aria-controls="sections-menu"><span aria-hidden="true"></span></button>
         <header class="header" id="sections-menu">
             <div class="logo"><b class="mark">S</b><div><strong>STALCRAFT</strong><small>TRADE TOOLS</small></div></div>
             
@@ -27,7 +28,7 @@
         </header>
         
         <main class="main-content">
-            <button id="menu-toggle" aria-expanded="true" aria-controls="sections-menu"><span aria-hidden="true">☰</span> <span id="menu-label">Скрыть меню</span></button>
+
             <!-- ===== КАЛЬКУЛЯТОР КАТАЛИЗАТОРОВ ===== -->
             <div id="catalyst-mode" class="mode-panel active"><div class="section-heading"><h1>Калькулятор сырья</h1><p>Рассчитайте выход катализаторов и прибыль от крафта.</p></div>
                 <div class="top-section">
@@ -278,9 +279,9 @@
                 
                 <!-- ОБЩАЯ СТАТИСТИКА ПО ВСЕМ СДЕЛКАМ -->
                 <nav class="report-nav" aria-label="Статистика перепродаж">
-                    <button aria-controls="report-all" aria-pressed="true">Общая статистика</button>
-                    <button aria-controls="report-day" aria-pressed="false">За день</button>
-                    <button aria-controls="report-history" aria-pressed="false">История сделок</button>
+                    <button type="button" aria-controls="report-all" aria-pressed="true">Общая статистика</button>
+                    <button type="button" aria-controls="report-day" aria-pressed="false">За день</button>
+                    <button type="button" aria-controls="report-history" aria-pressed="false">История сделок</button>
                 </nav>
                 <section id="report-all">
                 <h2>За всё время</h2>
@@ -355,6 +356,6 @@
         </footer>
     </div>
 
-    <script src="js/script.js"></script>
+    <script src="js/script.js?v=4"></script>
 </body>
 </html>
