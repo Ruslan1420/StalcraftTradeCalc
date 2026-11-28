@@ -308,6 +308,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         const newDeal = {
             id: Date.now(),
+            createdAt: new Date().toISOString(),
             name: name,
             buyPrice: buyPrice,
             sellPrice: sellPrice,
@@ -364,6 +365,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const profitClass = profit >= 0 ? 'profit-positive' : 'profit-negative';
             
             html += `<tr>
+                <td>${dealDate(deal)?.toLocaleDateString("ru-RU") ?? "Без даты"}</td>
                 <td>${String(deal.name).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</td>
                 <td>${formatMoney(deal.buyPrice)}</td>
                 <td>${formatMoney(deal.sellPrice)}</td>
@@ -376,7 +378,91 @@ document.addEventListener('DOMContentLoaded', function() {
         dealsList.innerHTML = html;
     }
     
+    // Старые пользовательские записи получили идентификатор через Date.now().
+    function dealDate(deal) {
+        const timestamp = deal.createdAt ?? (Number.isSafeInteger(deal.id) && deal.id >= 1e12 ? deal.id : NaN);
+        const date = new Date(timestamp);
+        return Number.isFinite(date.getTime()) ? date : null;
+    }
+
+    function midnight(date) {
+        return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    }
+
+    function updateReport() {
+        const now = new Date();
+        const today = midnight(now);
+        const days = new Map();
+        let opening = 0;
+        let unknown = 0;
+        let count = 0;
+        for (const deal of deals) {
+            const date = dealDate(deal);
+            const profit = calculateProfit(deal.buyPrice, deal.sellPrice, deal.useTax);
+            if (!date) {
+                opening += profit;
+                unknown++;
+                continue;
+            }
+            const day = midnight(date);
+            days.set(day, (days.get(day) ?? 0) + profit);
+            if (day === today) count++;
+        }
+        document.getElementById('report-date').textContent = now.toLocaleDateString('ru-RU', {day:'numeric', month:'long'});
+        document.getElementById('daily-count').textContent = count;
+        const daily = document.getElementById('daily-profit');
+        daily.textContent = formatMoney(days.get(today) ?? 0, true);
+        daily.className = (days.get(today) ?? 0) >= 0 ? 'profit-positive' : 'profit-negative';
+        document.getElementById('legacy-note').textContent = unknown
+            ? `Сделок без даты: ${unknown}. Их прибыль включена в начальный остаток: ${formatMoney(opening)}.` : '';
+        drawChart(days, opening, today);
+    }
+
+    function drawChart(days, opening, today) {
+        const plot = document.getElementById('profit-plot');
+        if (!days.size) {
+            plot.textContent = 'График появится после первой сделки с датой.';
+            return;
+        }
+        const dates = [...days.keys()].sort((a, b) => a - b);
+        const first = dates[0];
+        const last = Math.max(today, dates[dates.length - 1]);
+        let balance = opening;
+        let low = Math.min(0, opening);
+        let high = Math.max(0, opening);
+        const points = dates.map(day => {
+            balance += days.get(day);
+            low = Math.min(low, balance);
+            high = Math.max(high, balance);
+            return [day, balance];
+        });
+        const x = day => first === last ? 310 : 12 + 596 * (day - first) / (last - first);
+        const y = value => high === low ? 76 : 139 - 125 * (value - low) / (high - low);
+        let path = `M${x(first)} ${y(opening)}`;
+        for (const [day, amount] of points) path += ` H${x(day)} V${y(amount)}`;
+        path += ` H${x(last)}`;
+        const label = day => new Date(day).toLocaleDateString('ru-RU');
+        plot.innerHTML = `<div class="chart-range">Максимум · ${formatMoney(high)}</div>
+            <svg viewBox="0 0 620 152" role="img" aria-label="Накопленная прибыль по дням. Итог ${formatMoney(balance)}">
+            <path d="M0 ${y(0)} H620" stroke="#78857e" stroke-dasharray="4 5"/>
+            <path d="${path}" fill="none" stroke="#f2bf63" stroke-width="3"/>
+            <circle cx="${x(last)}" cy="${y(balance)}" r="5" fill="#f2bf63"/></svg>
+            <div class="chart-range">Минимум · ${formatMoney(low)}</div>
+            <div class="chart-dates"><span>${label(first)}</span><span>${last === first ? '' : label(last)}</span></div>`;
+    }
+
+    function scheduleReport() {
+        const now = new Date();
+        const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+        setTimeout(() => { updateReport(); scheduleReport(); }, next - now + 50);
+    }
+    scheduleReport();
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) updateReport();
+    });
+
     function updateStats() {
+        updateReport();
         if (!totalSpentEl || !totalRevenueEl || !totalProfitEl || !dealsCountEl) return;
         
         let totalSpent = 0;
