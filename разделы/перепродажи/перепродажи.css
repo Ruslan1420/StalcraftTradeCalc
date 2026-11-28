@@ -1,0 +1,37 @@
+.form-row,#resell-mode .results-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.add-btn,.clear-btn,.delete-btn { border-radius: 6px; padding: 9px 14px; }
+.add-btn { background: var(--amber); color: #211b11; font-weight: 700; border: 0; }
+.clear-btn,.delete-btn { color: #eac1b7; background: transparent; border: 1px solid var(--line); }
+.history-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.table-container { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th,td { text-align: left; padding: 12px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-size: 14px; }
+.empty-state { text-align: center; padding: 28px; color: var(--muted); }
+.daily-report,.profit-chart { margin: 0 0 20px; padding: clamp(16px,2vw,28px); border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.daily-report h2 small { margin-left: 8px; color: var(--muted); font-size: 14px; font-weight: 400; }
+.daily-grid,.chart-dates { display: flex; flex-wrap: wrap; gap: 12px 48px; }
+.daily-grid strong { display: block; margin-top: 4px; font-size: 24px; }
+.chart-dates { justify-content: space-between; margin-top: 8px; }
+.chart-range,.chart-dates,#legacy-note { color: var(--muted); font-size: 14px; }
+#profit-plot svg { display: block; width: 100%; max-height: 230px; }
+#legacy-note:not(:empty) { display: block; margin-top: 10px; }
+.report-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 18px; }
+.clear-btn,.delete-btn { background: #39271c; border-color: #765036; color: #f8bd8a; }
+.daily-report { display: grid; grid-template-columns: minmax(170px,1fr) minmax(0,2fr); gap: 24px; }
+.daily-grid { display: grid; gap: 18px; }
+.daily-grid strong { font: 650 clamp(26px,3vw,44px)/1.15 system-ui,sans-serif; letter-spacing: -.045em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.day-figure { margin: 0; padding-left: 22px; border-left: 1px solid var(--line); }
+.day-figure figcaption { font-weight: 650; margin-bottom: 12px; }
+#day-plot { color: var(--muted); }
+#day-plot svg { display: block; width: 100%; max-height: 310px; }
+#day-plot text { fill: var(--muted); font: 14px system-ui,sans-serif; }
+@media(max-width:700px) {
+    .daily-report { grid-template-columns: minmax(0,1fr); }
+    .day-figure { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+}
+
+@keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}

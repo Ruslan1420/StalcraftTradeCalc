@@ -1,0 +1,36 @@
+:root {
+    color-scheme: dark;
+    --bg: #15191a;
+    --panel: #202627;
+    --line: #3a4241;
+    --muted: #b0b9b5;
+    --amber: #f2bf63;
+    font: 16px/1.45 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: #eff2ec; }
+button { cursor: pointer; font: inherit; }
+h1,h2,h3,p { margin: 0; }
+h1 { font-size: clamp(30px,4vw,56px); line-height: 1.12; letter-spacing: -.05em; }
+.section-heading p { color: var(--muted); margin-top: 9px; }
+h2 { font-size: 21px; margin-bottom: 18px; }
+h3 { font-size: 16px; }
+.price-box,.results-box,.resources-card,.pricing-card,.history-section,.stat-item { padding: clamp(16px,2vw,28px); border: 1px solid var(--line); border-radius: 12px; background: var(--panel); min-width: 0; }
+.results-box { background: linear-gradient(115deg,#2b3430,#202826); }
+.results-grid,.stats-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.result-item { padding: 8px 0; min-width: 0; }
+.result-value,.stat-value { font: 650 clamp(18px,1.8vw,28px)/1.35 ui-monospace,monospace; margin: 8px 0; overflow-wrap: anywhere; }
+.result-unit,.energy-hint,.footer,.step-formula { color: var(--muted); font-size: 14px; }
+input:not([type=checkbox]) { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid #4b5552; border-radius: 6px; background: #161c1c; color: #f2f3ec; font: 500 17px/1.4 ui-monospace,monospace; }
+input:disabled { opacity: .65; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.price-input { position: relative; }
+.price-input input { padding-right: 32px; }
+.price-input span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.price-header,.resource-header,.form-group label,.price-control label { display: block; margin-bottom: 6px; }
+.tax-toggle,.form-row,.energy-price,.energy-hint,.craft-process,.add-btn { margin-top: 16px; }
+.checkbox { cursor: pointer; }
+input[type=checkbox] { accent-color: var(--amber); }
+.profit-positive { color: #88d9af; }
+.profit-negative { color: #ff9691; }
+[hidden] { display: none !important; }

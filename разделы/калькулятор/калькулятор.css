@@ -1,0 +1,4 @@
+.resources-grid,.pricing-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.craft-process,.energy-price { border-top: 1px solid var(--line); padding-top: 16px; }
+.step { display: flex; gap: 12px; margin-top: 12px; }
+.step-number { color: var(--amber); font: 600 15px monospace; padding-top: 4px; }
