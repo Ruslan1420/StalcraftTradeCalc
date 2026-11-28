@@ -6,32 +6,29 @@
     <title>Stalcraft | Калькулятор и трекер</title>
     
     <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    
 </head>
 <body>
     <div class="app-container">
         <header class="header">
-            <div class="logo">
-                <i class="fas fa-calculator"></i>
-                <h1>Stalcraft Trade Tools</h1>
-            </div>
+            <div class="logo"><b class="mark">S</b><div><strong>STALCRAFT</strong><small>TRADE TOOLS</small></div></div>
             
             <div class="mode-switcher">
                 <button class="mode-btn active" data-mode="catalyst">
                     <i class="fas fa-flask"></i>
-                    <span>Калькулятор крафта</span>
+                    <span>Калькулятор сырья</span>
                 </button>
                 <button class="mode-btn" data-mode="resell">
                     <i class="fas fa-exchange-alt"></i>
-                    <span>Трекер перепродаж</span>
+                    <span>Перепродажи</span>
                 </button>
             </div>
         </header>
         
         <main class="main-content">
             <!-- ===== КАЛЬКУЛЯТОР КАТАЛИЗАТОРОВ ===== -->
-            <div id="catalyst-mode" class="mode-panel active">
+            <div id="catalyst-mode" class="mode-panel active"><div class="section-heading"><h1>Калькулятор сырья</h1><p>Рассчитайте выход катализаторов и прибыль от крафта.</p></div>
                 <div class="top-section">
                     <div class="price-box">
                         <div class="price-control">
@@ -49,7 +46,7 @@
                         </div>
                     </div>
                     
-                    <div class="results-box">
+                    <div class="results-box"><h2>Итог расчёта</h2>
                         <div class="results-grid">
                             <div class="result-item">
                                 <div class="result-label">Выход</div>
@@ -205,7 +202,7 @@
             </div>
             
             <!-- ===== ТРЕКЕР ПЕРЕПРОДАЖ ===== -->
-            <div id="resell-mode" class="mode-panel">
+            <div id="resell-mode" class="mode-panel"><div class="section-heading"><h1>Перепродажи</h1><p>Учитывайте покупки, продажи и прибыль по каждой сделке.</p></div>
                 <div class="top-section">
                     <div class="price-box">
                         <h2><i class="fas fa-plus-circle"></i> Новая сделка</h2>
@@ -233,7 +230,7 @@
                             </div>
                         </div>
                         
-                        <div class="tax-toggle" style="margin-bottom: 25px;">
+                        <div class="tax-toggle">
                             <label class="checkbox">
                                 <input type="checkbox" id="resell-tax" checked>
                                 <span>Учитывать налог 5% при продаже</span>
@@ -247,7 +244,7 @@
                     
                     <!-- Информация по текущей сделке -->
                     <div class="results-box">
-                        <h2 style="color: var(--primary); font-family: var(--font-heading); font-size: 18px; margin-bottom: 15px;">
+                        <h2>
                             <i class="fas fa-chart-line"></i> Текущая сделка
                         </h2>
                         <div class="results-grid">
@@ -279,7 +276,7 @@
                 </div>
                 
                 <!-- ОБЩАЯ СТАТИСТИКА ПО ВСЕМ СДЕЛКАМ -->
-                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 20px 0;">
+                <div class="stats-grid">
                     <div class="stat-item">
                         <div class="stat-label">Всего потрачено</div>
                         <div class="stat-value" id="total-spent">0 ₽</div>
@@ -323,7 +320,7 @@
                         </table>
                     </div>
                     
-                    <div class="empty-state" id="empty-state" style="display: none;">
+                    <div class="empty-state" id="empty-state">
                         <i class="fas fa-shopping-bag"></i>
                         <p>Сделок пока нет. Добавьте первую!</p>
                     </div>
@@ -332,7 +329,7 @@
         </main>
         
         <footer class="footer">
-            <div>Stalcraft Trade Tools</div>
+            Данные сохраняются в этом браузере.
         </footer>
     </div>
 

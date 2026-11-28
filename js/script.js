@@ -5,31 +5,24 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // ===== ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ =====
     const modeBtns = document.querySelectorAll('.mode-btn');
-    const modePanels = {
-        catalyst: document.getElementById('catalyst-mode'),
-        resell: document.getElementById('resell-mode')
-    };
-    
-    modeBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
-            const mode = this.dataset.mode;
-            
-            modeBtns.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            
-            Object.values(modePanels).forEach(panel => {
-                panel.classList.remove('active');
-            });
-            modePanels[mode].classList.add('active');
-            
-            localStorage.setItem('stalcraft_mode', mode);
+    function activate(mode) {
+        for (const button of modeBtns) {
+            const active = button.dataset.mode === mode;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', String(active));
+            document.getElementById(button.dataset.mode + '-mode').classList.toggle('active', active);
+        }
+    }
+    for (const button of modeBtns) {
+        button.addEventListener('click', () => {
+            activate(button.dataset.mode);
+            try { localStorage.setItem('stalcraft_mode', button.dataset.mode); } catch {}
         });
-    });
-    
-    const savedMode = localStorage.getItem('stalcraft_mode') || 'catalyst';
-    const savedBtn = document.querySelector(`[data-mode="${savedMode}"]`);
-    if (savedBtn) savedBtn.click();
-    
+    }
+    let mode;
+    try { mode = localStorage.getItem('stalcraft_mode'); } catch {}
+    activate([...modeBtns].some(button => button.dataset.mode === mode) ? mode : 'catalyst');
+
     // ===== КАЛЬКУЛЯТОР КАТАЛИЗАТОРОВ =====
     
     const CRAFT = {
@@ -78,6 +71,19 @@ document.addEventListener('DOMContentLoaded', function() {
     const dealProfit = document.getElementById('deal-profit');
     const dealCount = document.getElementById('deal-count');
     
+    const draftFields = [itemNameInput, buyPriceInput, sellPriceInput, resellTaxCheckbox];
+    function saveDraft() {
+        const draft = Object.fromEntries(draftFields.map(field =>
+            [field.id, field.type === 'checkbox' ? field.checked : field.value]));
+        try { localStorage.setItem('stalcraft_deal_draft', JSON.stringify(draft)); } catch {}
+    }
+    try {
+        const draft = JSON.parse(localStorage.getItem('stalcraft_deal_draft')) || {};
+        for (const field of draftFields) {
+            if (field.id in draft) field[field.type === 'checkbox' ? 'checked' : 'value'] = draft[field.id];
+        }
+    } catch {}
+    for (const field of draftFields) field.addEventListener('input', saveDraft);
     let deals = [];
     
     // ===== ОБЩАЯ ФУНКЦИЯ ДЛЯ ПОЛУЧЕНИЯ ЧИСЛА =====
@@ -201,7 +207,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (resultRevenue) resultRevenue.textContent = formatMoney(revenue);
         if (resultProfit) {
             resultProfit.textContent = formatMoney(profit);
-            resultProfit.style.color = profit >= 0 ? '#00ff9d' : '#ff4757';
+            resultProfit.style.color = profit >= 0 ? '#88d9af' : '#ff9691';
         }
         
         saveCalculatorData();
@@ -232,15 +238,15 @@ document.addEventListener('DOMContentLoaded', function() {
             const saved = localStorage.getItem('stalcraft_calculator');
             if (saved) {
                 const data = JSON.parse(saved);
-                if (data.slast) slastInput.value = data.slast;
-                if (data.dust) dustInput.value = data.dust;
-                if (data.plasma) plasmaInput.value = data.plasma;
-                if (data.sugar) sugarInput.value = data.sugar;
-                if (data.priceSlast) priceSlastInput.value = data.priceSlast;
-                if (data.priceDust) priceDustInput.value = data.priceDust;
-                if (data.pricePlasma) pricePlasmaInput.value = data.pricePlasma;
-                if (data.priceEnergy) priceEnergyInput.value = data.priceEnergy;
-                if (data.priceCatalyst) priceCatalystInput.value = data.priceCatalyst;
+                if (data.slast != null) slastInput.value = data.slast;
+                if (data.dust != null) dustInput.value = data.dust;
+                if (data.plasma != null) plasmaInput.value = data.plasma;
+                if (data.sugar != null) sugarInput.value = data.sugar;
+                if (data.priceSlast != null) priceSlastInput.value = data.priceSlast;
+                if (data.priceDust != null) priceDustInput.value = data.priceDust;
+                if (data.pricePlasma != null) pricePlasmaInput.value = data.pricePlasma;
+                if (data.priceEnergy != null) priceEnergyInput.value = data.priceEnergy;
+                if (data.priceCatalyst != null) priceCatalystInput.value = data.priceCatalyst;
                 if (data.useTax !== undefined) useTaxCheckbox.checked = data.useTax;
                 
                 setTimeout(calculateCatalyst, 100);
@@ -258,10 +264,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (saved) {
                 deals = JSON.parse(saved);
             } else {
-                deals = [
-                    { id: 1, name: 'Полено +15', buyPrice: 10100000, sellPrice: 12000000, useTax: true },
-                    { id: 2, name: 'Артефакт Капля', buyPrice: 45000, sellPrice: 65000, useTax: true }
-                ];
+                deals = [];
                 saveDeals();
             }
         } catch (error) {
@@ -317,6 +320,7 @@ document.addEventListener('DOMContentLoaded', function() {
         itemNameInput.value = '';
         buyPriceInput.value = '0';
         sellPriceInput.value = '0';
+        saveDraft();
         
         renderDeals();
         updateStats();
@@ -360,12 +364,12 @@ document.addEventListener('DOMContentLoaded', function() {
             const profitClass = profit >= 0 ? 'profit-positive' : 'profit-negative';
             
             html += `<tr>
-                <td>${deal.name}</td>
+                <td>${String(deal.name).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</td>
                 <td>${formatMoney(deal.buyPrice)}</td>
                 <td>${formatMoney(deal.sellPrice)}</td>
                 <td>${deal.useTax ? 'Да' : 'Нет'}</td>
                 <td class="${profitClass}">${formatMoney(profit, true)}</td>
-                <td><button class="delete-btn" onclick="deleteDeal(${deal.id})"><i class="fas fa-times"></i></button></td>
+                <td><button aria-label="Удалить сделку" class="delete-btn" onclick="deleteDeal(${Number(deal.id)})">×</button></td>
             </tr>`;
         });
         
@@ -392,7 +396,7 @@ document.addEventListener('DOMContentLoaded', function() {
         totalRevenueEl.textContent = formatMoney(totalRevenue);
         totalProfitEl.textContent = formatMoney(totalProfit, true);
         dealsCountEl.textContent = deals.length;
-        totalProfitEl.style.color = totalProfit >= 0 ? '#00ff9d' : '#ff4757';
+        totalProfitEl.style.color = totalProfit >= 0 ? '#88d9af' : '#ff9691';
         
         // Обновляем итоговую строку внизу таблицы
         const totalSpentFooter = document.getElementById('total-spent-footer');
@@ -421,7 +425,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (dealRevenue) dealRevenue.textContent = formatMoney(revenue);
         if (dealProfit) {
             dealProfit.textContent = formatMoney(profit, true);
-            dealProfit.style.color = profit >= 0 ? '#00ff9d' : '#ff4757';
+            dealProfit.style.color = profit >= 0 ? '#88d9af' : '#ff9691';
         }
         if (dealCount) dealCount.textContent = '1';
     }
