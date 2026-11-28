@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const narrowScreen = window.matchMedia('(max-width: 1000px)');
     setMenu(!narrowScreen.matches);
     menuToggle.addEventListener('click', () => setMenu(menuToggle.getAttribute('aria-expanded') !== 'true'));
-    const reportButtons = document.querySelectorAll('.report-nav button');
+    const reportButtons = document.querySelectorAll('#resell-mode .report-nav button');
     for (const button of reportButtons) {
         button.addEventListener('click', () => {
             for (const item of reportButtons) {
@@ -95,5 +95,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     initCalculator();
     initDeals();
+    initAuction();
     setupZeroClearing();
 });

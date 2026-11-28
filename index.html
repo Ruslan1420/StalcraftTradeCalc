@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="общие/оформление.css">
     <link rel="stylesheet" href="разделы/калькулятор/калькулятор.css">
     <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=8">
+    <link rel="stylesheet" href="разделы/аукцион/аукцион.css?v=1">
     <link rel="stylesheet" href="общие/компоновка.css?v=7">
     
     
@@ -26,6 +27,10 @@
                 <div class="mode-group" role="group" aria-labelledby="other-label">
                     <div class="mode-group-label" id="other-label">Прочее</div>
                     <button type="button" class="mode-btn" data-mode="resell">Перепродажи</button>
+                </div>
+                <div class="mode-group" role="group" aria-labelledby="monitoring-label">
+                    <div class="mode-group-label" id="monitoring-label">Мониторинг</div>
+                    <button type="button" class="mode-btn" data-mode="auction">Аукцион</button>
                 </div>
             </nav>
         </header>
@@ -352,6 +357,63 @@
                     </div>
                 </div>
             </div>
+            <section id="auction-mode" class="mode-panel" data-api="">
+                <div class="section-heading"><h1>Аукцион</h1><p>Текущие лоты и история продаж · RU</p></div>
+                <nav class="report-nav" aria-label="Данные аукциона">
+                    <button type="button" aria-controls="auction-lots" aria-pressed="true">Текущие лоты</button>
+                    <button type="button" aria-controls="auction-history" aria-pressed="false">История продаж</button>
+                </nav>
+                <div class="auction-card">
+                    <label for="auction-search">Поиск предмета</label>
+                    <div class="auction-search">
+                        <input id="auction-search" type="search" role="combobox" aria-autocomplete="list" aria-controls="auction-suggestions" aria-expanded="false" autocomplete="off" placeholder="Например, Аммиак">
+                        <ul id="auction-suggestions" role="listbox" aria-label="Предметы" hidden></ul>
+                    </div>
+                    <p id="auction-source" class="auction-meta" hidden>Демо-режим. Примеры данных доступны для Аммиака и Магмы.</p>
+                    <p id="auction-catalog-status" class="auction-meta" hidden>Полный каталог не загрузился. Пока доступны Аммиак и Магма.</p>
+                    <div id="auction-qualities" class="auction-qualities" role="group" aria-label="Качество артефакта" hidden>
+                        <span>Качество</span>
+                        <div class="report-nav">
+                            <button type="button" data-quality="" aria-pressed="true">Все</button>
+                            <button type="button" data-quality="0" aria-pressed="false">Обычный</button>
+                            <button type="button" data-quality="1" aria-pressed="false">Необычный</button>
+                            <button type="button" data-quality="2" aria-pressed="false">Особый</button>
+                            <button type="button" data-quality="3" aria-pressed="false">Редкий</button>
+                            <button type="button" data-quality="4" aria-pressed="false">Исключительный</button>
+                            <button type="button" data-quality="5" aria-pressed="false">Легендарный</button>
+                        </div>
+                    </div>
+                    <p id="auction-status" class="auction-meta" role="status"></p>
+                    <section id="auction-lots">
+                        <div id="auction-lot-results" hidden>
+                            <label class="auction-sort">Сортировка
+                                <select id="auction-sort">
+                                    <option value="buyoutPrice:asc">Цена выкупа ↑</option>
+                                    <option value="buyoutPrice:desc">Цена выкупа ↓</option>
+                                    <option value="currentPrice:asc">Текущая ставка ↑</option>
+                                    <option value="currentPrice:desc">Текущая ставка ↓</option>
+                                </select>
+                            </label>
+                            <div class="table-container">
+                                <table aria-label="Текущие лоты аукциона">
+                                    <thead><tr>
+                                        <th scope="col">Предмет</th><th scope="col">Количество</th>
+                                        <th scope="col">Начальная ставка</th><th scope="col">Текущая ставка</th>
+                                        <th scope="col">Цена выкупа</th><th scope="col">За штуку</th>
+                                        <th scope="col">Окончание</th>
+                                    </tr></thead>
+                                    <tbody id="auction-rows"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+                    <section id="auction-history" hidden><div id="auction-plot"></div></section>
+                    <div class="auction-actions">
+                        <button id="auction-refresh" type="button" hidden>Обновить</button>
+                        <button id="auction-more" type="button" hidden>Загрузить ещё</button>
+                    </div>
+                </div>
+            </section>
         </main>
         
         <footer class="footer">
@@ -361,9 +423,10 @@
 
     <script src="общие/хранилище.js"></script>
     <script src="разделы/калькулятор/расчёт-крафта.js"></script>
-    <script src="разделы/перепродажи/графики.js?v=8"></script>
+    <script src="разделы/перепродажи/графики.js?v=9"></script>
     <script src="разделы/перепродажи/статистика.js?v=7"></script>
     <script src="разделы/перепродажи/сделки.js"></script>
-    <script src="приложение.js"></script>
+    <script src="разделы/аукцион/аукцион.js?v=1"></script>
+    <script src="приложение.js?v=9"></script>
 </body>
 </html>
