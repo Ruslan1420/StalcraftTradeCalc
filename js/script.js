@@ -4,6 +4,26 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('Stalcraft Trade Tools loaded');
     
     // ===== ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ =====
+    const layout = document.querySelector('.app-container');
+    const menu = document.getElementById('sections-menu');
+    const menuToggle = document.getElementById('menu-toggle');
+    function setMenu(open) {
+        layout.classList.toggle('menu-closed', !open);
+        menu.inert = !open;
+        menuToggle.setAttribute('aria-expanded', String(open));
+        document.getElementById('menu-label').textContent = open ? 'Скрыть меню' : 'Показать меню';
+    }
+    menuToggle.addEventListener('click', () => setMenu(menu.inert));
+    const reportButtons = document.querySelectorAll('.report-nav button');
+    for (const button of reportButtons) {
+        button.addEventListener('click', () => {
+            for (const item of reportButtons) {
+                const selected = item === button;
+                document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+                item.setAttribute('aria-pressed', String(selected));
+            }
+        });
+    }
     const modeBtns = document.querySelectorAll('.mode-btn');
     function activate(mode) {
         for (const button of modeBtns) {
@@ -395,7 +415,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const days = new Map();
         let opening = 0;
         let unknown = 0;
-        let count = 0;
+        const sales = [];
         for (const deal of deals) {
             const date = dealDate(deal);
             const profit = calculateProfit(deal.buyPrice, deal.sellPrice, deal.useTax);
@@ -406,16 +426,46 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             const day = midnight(date);
             days.set(day, (days.get(day) ?? 0) + profit);
-            if (day === today) count++;
+            if (day === today) sales.push({date, price: deal.sellPrice});
         }
         document.getElementById('report-date').textContent = now.toLocaleDateString('ru-RU', {day:'numeric', month:'long'});
-        document.getElementById('daily-count').textContent = count;
+        document.getElementById('daily-count').textContent = sales.length;
+        drawDailyPrices(sales);
         const daily = document.getElementById('daily-profit');
         daily.textContent = formatMoney(days.get(today) ?? 0, true);
         daily.className = (days.get(today) ?? 0) >= 0 ? 'profit-positive' : 'profit-negative';
         document.getElementById('legacy-note').textContent = unknown
             ? `Сделок без даты: ${unknown}. Их прибыль включена в начальный остаток: ${formatMoney(opening)}.` : '';
         drawChart(days, opening, today);
+    }
+
+    function drawDailyPrices(sales) {
+        const plot = document.getElementById('day-plot');
+        if (!sales.length) {
+            plot.textContent = 'Здесь появятся цены сегодняшних продаж.';
+            return;
+        }
+        sales.sort((a, b) => a.date - b.date);
+        const first = sales[0].date.getTime();
+        const last = sales[sales.length - 1].date.getTime();
+        const max = sales.reduce((highest, sale) => Math.max(highest, sale.price), 1);
+        const tick = value => value.toLocaleString('ru-RU', {notation: 'compact', maximumFractionDigits: 1});
+        const time = date => date.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
+        const marks = sales.map(({date, price}) => {
+            const x = first === last ? 248 : 76 + 332 * (date - first) / (last - first);
+            const y = 142 - 112 * price / max;
+            return `<circle cx="${x}" cy="${y}" r="4" fill="#f2bf63"><title>${time(date)} · ${formatMoney(price)}</title></circle>`;
+        });
+        const grid = [0, 0.5, 1].map(fraction => {
+            const y = 142 - 112 * fraction;
+            return `<path d="M72 ${y}H412" stroke="#48504e"/><text x="63" y="${y+5}" text-anchor="end">${tick(fraction * max)}</text>`;
+        });
+        const times = first === last
+            ? `<text x="248" y="168" text-anchor="middle">${time(sales[0].date)}</text>`
+            : `<text x="76" y="168">${time(sales[0].date)}</text><text x="408" y="168" text-anchor="end">${time(sales[sales.length-1].date)}</text>`;
+        plot.innerHTML = `<svg viewBox="0 0 430 194" role="img" aria-label="Цены продаж в рублях по местному времени">
+            <text x="12" y="15">Цена, ₽</text>${grid.join('')}${marks.join('')}${times}
+            <text x="408" y="190" text-anchor="end">Время</text></svg>`;
     }
 
     function drawChart(days, opening, today) {
