@@ -53,3 +53,29 @@ th { color: var(--muted); font-size: 14px; }
 .plot-stage circle:hover,.plot-stage circle:focus { fill: white; outline: none; }
 .plot-tip { position: absolute; pointer-events: none; z-index: 2; display: grid; gap: 3px; max-width: min(260px,100%); overflow-wrap: anywhere; background: #151a19; padding: 9px 12px; border: 1px solid #977644; border-radius: 7px; box-shadow: 0 4px 16px #0006; font-size: 14px; color: #eff2ec; }
 .plot-tip time { color: var(--muted); }
+
+#deal-investor-split { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+#deal-investor-amounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#deal-investor-amounts strong { display: block; color: var(--amber); font-size: 1.125rem; overflow-wrap: anywhere; }
+#deal-investor-message:not(:empty) { margin-bottom: 8px; color: var(--muted); }
+#deal-investor-people { margin: 8px 0 0; padding: 0; list-style: none; max-height: 12rem; overflow-y: auto; }
+#deal-investor-people li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; overflow-wrap: anywhere; }
+#deal-investor-people strong { white-space: nowrap; }
+.investor-note { color: var(--muted); margin-top: 10px; }
+#investor-status:empty { display: none; }
+#investor-add, .investor-actions .add-btn { margin-top: 0; }
+#investor-form { margin-top: 16px; }
+.investor-fields { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, .65fr)); gap: 12px; margin: 12px 0; }
+.investor-fields input { display: block; margin-top: 4px; }
+.investor-actions { display: flex; gap: 8px; margin-top: 12px; }
+#investor-list { display: grid; gap: 12px; margin-top: 12px; }
+.investor-card h3 { overflow-wrap: anywhere; }
+.investor-balances { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.investor-balances dt { color: var(--muted); font-size: .875rem; }
+.investor-balances dd { margin: 4px 0 0; font-weight: 650; color: var(--amber); overflow-wrap: anywhere; }
+.investor-card-setting { margin-bottom: 12px; }
+.investor-card summary { cursor: pointer; }
+.investor-card .table-container { margin-top: 10px; }
+@media (max-width: 700px) {
+    .investor-fields { grid-template-columns: 1fr; }
+}

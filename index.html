@@ -7,7 +7,7 @@
     
     <link rel="stylesheet" href="общие/оформление.css">
     <link rel="stylesheet" href="разделы/калькулятор/калькулятор.css">
-    <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=8">
+    <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=10">
     <link rel="stylesheet" href="разделы/аукцион/аукцион.css?v=1">
     <link rel="stylesheet" href="общие/компоновка.css?v=7">
     
@@ -246,6 +246,12 @@
                                 <span>Учитывать налог 5% при продаже</span>
                             </label>
                         </div>
+                        <div class="tax-toggle">
+                            <label class="checkbox">
+                                <input type="checkbox" id="deal-investors">
+                                <span>Включить инвесторов</span>
+                            </label>
+                        </div>
                         
                         <button class="add-btn" id="add-deal">
                             <i class="fas fa-check"></i> Добавить сделку
@@ -282,6 +288,14 @@
                                 <div class="result-unit">сделка</div>
                             </div>
                         </div>
+                        <section id="deal-investor-split" aria-label="Распределение прибыли" hidden>
+                            <p id="deal-investor-message"></p>
+                            <div id="deal-investor-amounts" hidden>
+                                <div><span id="deal-my-share"></span><strong id="deal-my-amount"></strong></div>
+                                <div><span id="deal-pool-share"></span><strong id="deal-pool-amount"></strong></div>
+                            </div>
+                            <ul id="deal-investor-people" hidden></ul>
+                        </section>
                     </div>
                 </div>
                 
@@ -290,6 +304,7 @@
                     <button type="button" aria-controls="report-all" aria-pressed="true">Общая статистика</button>
                     <button type="button" aria-controls="report-day" aria-pressed="false">Статистика за день</button>
                     <button type="button" aria-controls="report-history" aria-pressed="false">История сделок</button>
+                    <button type="button" aria-controls="report-investors" aria-pressed="false">Инвесторы</button>
                 </nav>
                 <section id="report-all">
                 <h2>За всё время</h2>
@@ -344,6 +359,8 @@
                                     <th>Продажа</th>
                                     <th>Налог</th>
                                     <th>Прибыль</th>
+                                    <th>Мне</th>
+                                    <th>Инвесторам</th>
                                     <th>Действия</th>
                                 </tr>
                             </thead>
@@ -356,6 +373,31 @@
                         <p>Сделок пока нет. Добавьте первую!</p>
                     </div>
                 </div>
+                <section id="report-investors" hidden>
+                    <div class="history-section">
+                        <div class="history-header">
+                            <h2>Инвесторы</h2>
+                            <button id="investor-add" type="button" class="add-btn" aria-controls="investor-form" aria-expanded="false">Добавить инвестора</button>
+                        </div>
+                        <p class="investor-note">Прибыль делится по долям текущих вкладов. Процент каждого инвестора применяется к его доле прибыли.</p>
+                        <form id="investor-form" hidden>
+                            <h3 id="investor-form-title">Новый инвестор</h3>
+                            <div class="investor-fields">
+                                <label>Имя <input id="investor-name" maxlength="80" required></label>
+                                <label>Внесено, ₽ <input id="investor-contribution" type="number" min="0" max="9007199254740991" step="1" required></label>
+                                <label>Процент прибыли <input id="investor-rate" type="number" min="0" max="100" step="0.01" value="30" required></label>
+                            </div>
+                            <label class="checkbox"><input type="checkbox" id="investor-reinvest"> Добавлять начисления ко вкладу</label>
+                            <div class="investor-actions">
+                                <button type="submit" class="add-btn">Сохранить</button>
+                                <button type="button" id="investor-cancel" class="clear-btn">Отмена</button>
+                            </div>
+                        </form>
+                        <p id="investor-status" class="investor-note" role="status"></p>
+                        <p id="investors-empty" class="investor-note">Инвесторов пока нет.</p>
+                    </div>
+                    <div id="investor-list"></div>
+                </section>
             </div>
             <section id="auction-mode" class="mode-panel" data-api="https://stalcraft-trade-calc-auction.dypvmain.workers.dev">
                 <div class="section-heading"><h1>Аукцион</h1><p>Текущие лоты и история продаж · RU</p></div>
@@ -421,11 +463,12 @@
         </footer>
     </div>
 
-    <script src="общие/хранилище.js"></script>
+    <script src="общие/хранилище.js?v=10"></script>
     <script src="разделы/калькулятор/расчёт-крафта.js"></script>
     <script src="разделы/перепродажи/графики.js?v=9"></script>
     <script src="разделы/перепродажи/статистика.js?v=7"></script>
-    <script src="разделы/перепродажи/сделки.js"></script>
+    <script src="разделы/перепродажи/инвесторы.js?v=10"></script>
+    <script src="разделы/перепродажи/сделки.js?v=10"></script>
     <script src="разделы/аукцион/аукцион.js?v=1"></script>
     <script src="приложение.js?v=9"></script>
 </body>

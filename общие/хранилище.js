@@ -12,8 +12,10 @@ const siteStorage = {
     write(key, value) {
         try {
             localStorage.setItem(key, key === 'stalcraft_mode' ? value : JSON.stringify(value));
+            return true;
         } catch (error) {
             console.warn('Не удалось сохранить данные', key, error);
+            return false;
         }
     }
 };

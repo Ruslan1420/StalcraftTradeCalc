@@ -1,0 +1,196 @@
+const investorStorageKey = 'stalcraft_investors';
+const investorPercent = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2});
+
+function calculateInvestorSplit(profit, accounts) {
+    const active = accounts.filter(account => account.capital > 0);
+    if (!active.length) return null;
+    const totalCapital = active.reduce((sum, account) => sum + BigInt(account.capital), 0n);
+    const denominator = totalCapital * 10000n;
+    const gain = BigInt(Math.max(0, Math.round(profit)));
+    const portions = active.map(({id, name, capital, rateBps, reinvest}) => {
+        const weight = BigInt(capital) * BigInt(rateBps);
+        const exact = gain * weight;
+        return {weight, remainder: exact % denominator,
+            payment: {investorId: id, name, capital, rateBps, reinvest, amount: Number(exact / denominator)}};
+    });
+    const combinedWeight = portions.reduce((sum, portion) => sum + portion.weight, 0n);
+    const investorAmount = Number((gain * combinedWeight + denominator / 2n) / denominator);
+    const allocated = portions.reduce((sum, portion) => sum + portion.payment.amount, 0);
+    // Распределяем остаток в целых рублях по наибольшим дробным частям.
+    const ranked = portions.slice().sort((a, b) => a.remainder === b.remainder ? 0 : a.remainder > b.remainder ? -1 : 1);
+    for (let i = 0; i < investorAmount - allocated; i++) ranked[i].payment.amount++;
+    return {
+        ownerAmount: Math.round(profit) - investorAmount,
+        investorAmount,
+        investorRateBps: Number((combinedWeight + totalCapital / 2n) / totalCapital),
+        payments: portions.map(portion => portion.payment)
+    };
+}
+
+function getInvestorAccounts(profiles, deals) {
+    const accounts = new Map(profiles.map(profile => [profile.id, {
+        ...profile, capital: profile.contribution, reinvested: 0, total: 0, history: []
+    }]));
+    for (const deal of deals) {
+        for (const payment of deal.investorSplit?.payments ?? []) {
+            const account = accounts.get(payment.investorId);
+            if (!account || !payment.amount) continue;
+            account.history.push({deal, payment});
+            account.total += payment.amount;
+            if (payment.reinvest) {
+                account.reinvested += payment.amount;
+                account.capital += payment.amount;
+            }
+        }
+    }
+    return [...accounts.values()];
+}
+
+function initInvestors(onChange) {
+    const list = document.getElementById('investor-list');
+    const empty = document.getElementById('investors-empty');
+    const form = document.getElementById('investor-form');
+    const status = document.getElementById('investor-status');
+    const add = document.getElementById('investor-add');
+    const name = document.getElementById('investor-name');
+    const contribution = document.getElementById('investor-contribution');
+    const rate = document.getElementById('investor-rate');
+    const reinvest = document.getElementById('investor-reinvest');
+    const preview = document.getElementById('deal-investor-split');
+    const message = document.getElementById('deal-investor-message');
+    const amounts = document.getElementById('deal-investor-amounts');
+    const people = document.getElementById('deal-investor-people');
+    const percent = bps => `${investorPercent.format(bps / 100)}%`;
+    let accounts = [], deals = [], editing = null;
+
+    function edit(account = null) {
+        editing = account?.id ?? null;
+        form.hidden = false;
+        add.setAttribute('aria-expanded', 'true');
+        document.getElementById('investor-form-title').textContent = account ? 'Редактировать инвестора' : 'Новый инвестор';
+        name.value = account?.name ?? '';
+        contribution.value = account?.contribution ?? '';
+        rate.value = (account?.rateBps ?? 3000) / 100;
+        reinvest.checked = account?.reinvest ?? false;
+        status.textContent = '';
+        name.focus();
+    }
+
+    function closeForm() {
+        form.hidden = true;
+        add.setAttribute('aria-expanded', 'false');
+        add.focus();
+    }
+
+    function updateProfile(profile, isNew = false) {
+        const saved = siteStorage.read(investorStorageKey, []);
+        const next = isNew ? [...saved, profile] : saved.map(current =>
+            current.id === profile.id ? {...current, ...profile} : current);
+        if (!siteStorage.write(investorStorageKey, next)) {
+            status.textContent = 'Не удалось сохранить данные. Проверьте настройки хранилища браузера.';
+            return false;
+        }
+        refresh(deals);
+        onChange();
+        status.textContent = 'Настройки инвестора сохранены.';
+        return true;
+    }
+
+    function render() {
+        const open = new Set([...list.querySelectorAll('details[open]')].map(entry => entry.dataset.investor));
+        empty.hidden = accounts.length > 0;
+        list.replaceChildren(...accounts.map(account => {
+            const card = document.createElement('article');
+            card.className = 'history-section investor-card';
+            card.innerHTML = `
+                <div class="history-header"><h3></h3><button type="button" class="clear-btn">Редактировать</button></div>
+                <dl class="investor-balances">
+                    <div><dt>Текущий вклад</dt><dd></dd></div>
+                    <div><dt>Начислено всего</dt><dd></dd></div>
+                    <div><dt>Добавлено ко вкладу</dt><dd></dd></div>
+                    <div><dt>Процент прибыли</dt><dd></dd></div>
+                </dl>
+                <div class="investor-card-setting"><label class="checkbox"><input type="checkbox"> Реинвестировать прибыль</label></div>
+                <details><summary>История начислений</summary>
+                    <p class="investor-note">Начислений пока нет.</p>
+                    <div class="table-container" hidden><table>
+                        <thead><tr><th>Дата</th><th>Сделка</th><th>Вклад на дату сделки</th><th>Процент</th><th>Начислено</th><th>Зачисление</th></tr></thead>
+                        <tbody></tbody>
+                    </table></div>
+                </details>`;
+            card.querySelector('h3').textContent = account.name;
+            card.querySelector('.clear-btn').onclick = () => edit(account);
+            [account.capital, account.total, account.reinvested, account.rateBps].forEach((value, i) => {
+                card.querySelectorAll('dd')[i].textContent = i === 3 ? percent(value) : formatMoney(value);
+            });
+            const toggle = card.querySelector('input');
+            toggle.checked = account.reinvest;
+            toggle.onchange = () => {
+                if (!updateProfile({id: account.id, reinvest: toggle.checked})) toggle.checked = account.reinvest;
+                else list.querySelectorAll('.investor-card-setting input')[accounts.findIndex(entry => entry.id === account.id)]?.focus();
+            };
+            const details = card.querySelector('details');
+            details.dataset.investor = account.id;
+            details.open = open.has(account.id);
+            details.querySelector('.investor-note').hidden = account.history.length > 0;
+            details.querySelector('.table-container').hidden = !account.history.length;
+            const body = details.querySelector('tbody');
+            for (const {deal, payment} of account.history) {
+                const values = [dealDate(deal)?.toLocaleString('ru-RU') ?? 'Без даты', deal.name,
+                    formatMoney(payment.capital), percent(payment.rateBps), formatMoney(payment.amount, true),
+                    payment.reinvest ? 'Во вклад' : 'Отдельно от вклада'];
+                const row = body.insertRow();
+                for (const value of values) row.insertCell().textContent = value;
+            }
+            return card;
+        }));
+    }
+
+    function refresh(currentDeals) {
+        deals = currentDeals;
+        accounts = getInvestorAccounts(siteStorage.read(investorStorageKey, []), deals);
+        render();
+    }
+
+    function renderPreview(enabled, profit) {
+        preview.hidden = !enabled;
+        if (!enabled) return;
+        const split = calculateInvestorSplit(profit, accounts);
+        amounts.hidden = !split;
+        people.hidden = !split || profit <= 0;
+        message.textContent = !split ? 'Добавьте инвестора с положительным вкладом во вкладке «Инвесторы».'
+            : profit < 0 ? 'Убыток учитывается в вашем результате. У инвесторов начислений нет.' : '';
+        if (!split) return;
+        document.getElementById('deal-my-share').textContent = profit < 0 ? 'Мой результат'
+            : `Мне · ${percent(10000 - split.investorRateBps)}`;
+        document.getElementById('deal-pool-share').textContent = profit < 0 ? 'Инвесторам'
+            : `Инвесторам · ${percent(split.investorRateBps)}`;
+        document.getElementById('deal-my-amount').textContent = formatMoney(split.ownerAmount);
+        document.getElementById('deal-pool-amount').textContent = formatMoney(split.investorAmount);
+        people.replaceChildren(...split.payments.map(payment => {
+            const row = document.createElement('li');
+            const person = document.createElement('span');
+            const amount = document.createElement('strong');
+            person.textContent = payment.name;
+            amount.textContent = formatMoney(payment.amount);
+            row.append(person, amount);
+            return row;
+        }));
+    }
+
+    add.onclick = () => edit();
+    document.getElementById('investor-cancel').onclick = closeForm;
+    form.onsubmit = event => {
+        event.preventDefault();
+        if (!name.value.trim()) {
+            status.textContent = 'Введите имя инвестора.';
+            name.focus();
+            return;
+        }
+        if (updateProfile({
+            id: editing ?? crypto.randomUUID(), name: name.value.trim(), contribution: contribution.valueAsNumber,
+            rateBps: Math.round(rate.valueAsNumber * 100), reinvest: reinvest.checked
+        }, editing === null)) closeForm();
+    };
+    return {refresh, renderPreview, split: profit => calculateInvestorSplit(profit, accounts)};
+}

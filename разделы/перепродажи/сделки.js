@@ -3,6 +3,7 @@ function initDeals() {
     const buyPriceInput = document.getElementById('buy-price');
     const sellPriceInput = document.getElementById('sell-price');
     const resellTaxCheckbox = document.getElementById('resell-tax');
+    const investorCheckbox = document.getElementById('deal-investors');
     const addButton = document.getElementById('add-deal');
     const clearButton = document.getElementById('clear-history');
     
@@ -14,7 +15,8 @@ function initDeals() {
     const dealProfit = document.getElementById('deal-profit');
     const dealCount = document.getElementById('deal-count');
     
-    const draftFields = [itemNameInput, buyPriceInput, sellPriceInput, resellTaxCheckbox];
+    const investors = initInvestors(updateDealInfo);
+    const draftFields = [itemNameInput, buyPriceInput, sellPriceInput, resellTaxCheckbox, investorCheckbox];
     function saveDraft() {
         const draft = Object.fromEntries(draftFields.map(field =>
             [field.id, field.type === 'checkbox' ? field.checked : field.value]));
@@ -29,29 +31,25 @@ function initDeals() {
     for (const field of draftFields) field.addEventListener('input', saveDraft);
     let deals = [];
     function loadDeals() {
-        try {
-            const saved = siteStorage.read('stalcraft_resells');
-            if (saved) {
-                deals = saved;
-            } else {
-                deals = [];
-                saveDeals();
-            }
-        } catch (error) {
-            console.error('Ошибка загрузки:', error);
-            deals = [];
-        }
-        
+        deals = siteStorage.read('stalcraft_resells', []);
+        refreshDeals();
+    }
+
+    function refreshDeals() {
+        investors.refresh(deals);
         renderDeals();
         updateStats(deals);
+        updateDealInfo();
     }
     
-    function saveDeals() {
-        try {
-            siteStorage.write('stalcraft_resells', deals);
-        } catch (error) {
-            console.error('Ошибка сохранения:', error);
+    function saveDeals(next) {
+        if (!siteStorage.write('stalcraft_resells', next)) {
+            alert('Не удалось сохранить изменения. Проверьте настройки хранилища браузера.');
+            return false;
         }
+        deals = next;
+        refreshDeals();
+        return true;
     }
     
     function addDeal() {
@@ -65,49 +63,52 @@ function initDeals() {
             return;
         }
         
-        if (buyPrice <= 0 || sellPrice <= 0) {
-            alert('Цены должны быть больше 0!');
+        if (!Number.isSafeInteger(buyPrice) || !Number.isSafeInteger(sellPrice) || buyPrice <= 0 || sellPrice <= 0) {
+            alert('Укажите допустимые целые цены больше нуля.');
             return;
         }
-        
+
+        const latest = siteStorage.read('stalcraft_resells', []);
+        investors.refresh(latest);
+        const split = investorCheckbox.checked ? investors.split(calculateProfit(buyPrice, sellPrice, useTax)) : null;
+        if (investorCheckbox.checked && !split) {
+            alert('Добавьте инвестора с положительным вкладом во вкладке «Инвесторы».');
+            return;
+        }
+        let id = Date.now();
+        while (latest.some(deal => deal.id === id)) id++;
         const newDeal = {
-            id: Date.now(),
+            id,
             createdAt: new Date().toISOString(),
             name: name,
             buyPrice: buyPrice,
             sellPrice: sellPrice,
             useTax: useTax
         };
-        
-        deals.unshift(newDeal);
-        saveDeals();
-        
+        if (split) newDeal.investorSplit = split;
+        if (!saveDeals([newDeal, ...latest])) return;
+
         itemNameInput.value = '';
         buyPriceInput.value = '0';
         sellPriceInput.value = '0';
         saveDraft();
         
-        renderDeals();
-        updateStats(deals);
         updateDealInfo();
         showNotification('Сделка добавлена!');
     }
     
     window.deleteDeal = function(id) {
-        deals = deals.filter(deal => deal.id !== id);
-        saveDeals();
-        renderDeals();
-        updateStats(deals);
-        showNotification('Сделка удалена');
+        const latest = siteStorage.read('stalcraft_resells', []);
+        const deal = latest.find(entry => entry.id === id);
+        if (!deal) return;
+        if (deal.investorSplit?.investorAmount > 0 &&
+            !confirm('Удалить сделку? Связанные начисления будут удалены из истории и вкладов инвесторов.')) return;
+        if (saveDeals(latest.filter(entry => entry.id !== id))) showNotification('Сделка удалена');
     };
     
     function clearAllDeals() {
         if (deals.length === 0) return;
-        if (confirm('Вы уверены? Вся история будет удалена!')) {
-            deals = [];
-            saveDeals();
-            renderDeals();
-            updateStats(deals);
+        if (confirm('Удалить всю историю сделок вместе со связанными начислениями инвесторам?') && saveDeals([])) {
             showNotification('История очищена');
         }
     }
@@ -127,6 +128,8 @@ function initDeals() {
         deals.forEach(deal => {
             const profit = calculateProfit(deal.buyPrice, deal.sellPrice, deal.useTax);
             const profitClass = profit >= 0 ? 'profit-positive' : 'profit-negative';
+            const split = deal.investorSplit;
+            const ownerProfit = split?.ownerAmount ?? Math.round(profit);
             
             html += `<tr>
                 <td>${dealDate(deal)?.toLocaleDateString("ru-RU") ?? "Без даты"}</td>
@@ -135,6 +138,8 @@ function initDeals() {
                 <td>${formatMoney(deal.sellPrice)}</td>
                 <td>${deal.useTax ? 'Да' : 'Нет'}</td>
                 <td class="${profitClass}">${formatMoney(profit, true)}</td>
+                <td>${formatMoney(ownerProfit, true)}</td>
+                <td>${split ? formatMoney(split.investorAmount, true) : '—'}</td>
                 <td><button aria-label="Удалить сделку" class="delete-btn" onclick="deleteDeal(${Number(deal.id)})">×</button></td>
             </tr>`;
         });
@@ -167,6 +172,7 @@ function initDeals() {
             dealProfit.style.color = profit >= 0 ? '#88d9af' : '#ff9691';
         }
         if (dealCount) dealCount.textContent = '1';
+        investors.renderPreview(investorCheckbox.checked, profit);
     }
     function showNotification(text) {
         console.log('🔔', text);
@@ -214,7 +220,10 @@ function initDeals() {
     
     if (addButton) addButton.addEventListener('click', addDeal);
     if (clearButton) clearButton.addEventListener('click', clearAllDeals);
+    investorCheckbox.addEventListener('change', updateDealInfo);
+    window.addEventListener('storage', event => {
+        if (event.key === null || event.key === 'stalcraft_resells' || event.key === investorStorageKey) loadDeals();
+    });
 
     loadDeals();
-    updateDealInfo();
 }
