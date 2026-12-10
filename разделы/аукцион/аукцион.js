@@ -58,6 +58,7 @@ function initAuction() {
     const source = root.querySelector('#auction-source');
     const qualities = root.querySelector('#auction-qualities');
     const status = root.querySelector('#auction-status');
+    const historyRange = root.querySelector('#auction-history-range');
     const lotResults = root.querySelector('#auction-lot-results');
     const rows = root.querySelector('#auction-rows');
     const sort = root.querySelector('#auction-sort');
@@ -203,6 +204,17 @@ function initAuction() {
                 .map(record => ({name: item.name, time: Date.parse(record.time), value: record.price,
                     details: item.artifact ? auctionDetails(record) : ''}));
             graph.update(points, '');
+            historyRange.hidden = !points.length;
+            if (points.length) {
+                let earliest = points[0].time, latest = earliest;
+                for (const {time} of points) {
+                    earliest = Math.min(earliest, time);
+                    latest = Math.max(latest, time);
+                }
+                historyRange.textContent = earliest === latest
+                    ? `На графике · ${fullDate.format(earliest)}`
+                    : `Период на графике · ${fullDate.format(earliest)} — ${fullDate.format(latest)}`;
+            }
         }
         if (!item) status.textContent = 'Найди предмет по названию.';
         else if (data?.loading) status.textContent = 'Загружаю данные аукциона…';
@@ -246,7 +258,9 @@ function initAuction() {
             const signature = JSON.stringify(page.records);
             if (append && data.pageSignatures.has(signature)) {
                 data.hasMore = false;
-                data.error = 'EXBO вернула повторную страницу. Показаны уже загруженные записи.';
+                data.error = tab === 'history'
+                    ? 'EXBO вернула ту же страницу истории. На графике остались доступные сделки.'
+                    : 'EXBO вернула повторную страницу. Показаны уже загруженные записи.';
                 return;
             }
             data.records.push(...page.records);
