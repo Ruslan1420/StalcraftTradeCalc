@@ -2,7 +2,7 @@ const investorStorageKey = 'stalcraft_investors';
 const investorPercent = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2});
 
 function calculateInvestorSplit(profit, accounts) {
-    const active = accounts.filter(account => account.capital > 0);
+    const active = accounts.filter(account => !account.archived && account.capital > 0);
     if (!active.length) return null;
     const totalCapital = active.reduce((sum, account) => sum + BigInt(account.capital), 0n);
     const denominator = totalCapital * 10000n;
@@ -52,6 +52,9 @@ function initInvestors(onChange) {
     const form = document.getElementById('investor-form');
     const status = document.getElementById('investor-status');
     const add = document.getElementById('investor-add');
+    const archive = document.getElementById('investor-archive');
+    const activeNote = document.getElementById('investor-active-note');
+    const archiveNote = document.getElementById('investor-archive-note');
     const name = document.getElementById('investor-name');
     const contribution = document.getElementById('investor-contribution');
     const rate = document.getElementById('investor-rate');
@@ -62,6 +65,7 @@ function initInvestors(onChange) {
     const people = document.getElementById('deal-investor-people');
     const percent = bps => `${investorPercent.format(bps / 100)}%`;
     let accounts = [], deals = [], editing = null;
+    let viewingArchive = false;
 
     function edit(account = null) {
         editing = account?.id ?? null;
@@ -76,10 +80,11 @@ function initInvestors(onChange) {
         name.focus();
     }
 
-    function closeForm() {
+    function closeForm(focusTarget = add) {
+        editing = null;
         form.hidden = true;
         add.setAttribute('aria-expanded', 'false');
-        add.focus();
+        focusTarget.focus();
     }
 
     function updateProfile(profile, isNew = false) {
@@ -98,12 +103,20 @@ function initInvestors(onChange) {
 
     function render() {
         const open = new Set([...list.querySelectorAll('details[open]')].map(entry => entry.dataset.investor));
-        empty.hidden = accounts.length > 0;
-        list.replaceChildren(...accounts.map(account => {
+        const displayed = accounts.filter(account => Boolean(account.archived) === viewingArchive);
+        empty.hidden = displayed.length > 0;
+        empty.textContent = viewingArchive ? 'Архив пока пуст.' : 'Активных инвесторов пока нет.';
+        list.replaceChildren(...displayed.map(account => {
             const card = document.createElement('article');
             card.className = 'history-section investor-card';
             card.innerHTML = `
-                <div class="history-header"><h3></h3><button type="button" class="clear-btn">Редактировать</button></div>
+                <div class="history-header">
+                    <h3></h3>
+                    <div class="investor-header-actions">
+                        <button type="button" class="clear-btn investor-edit">Редактировать</button>
+                        <button type="button" class="clear-btn investor-archive-action"></button>
+                    </div>
+                </div>
                 <dl class="investor-balances">
                     <div><dt>Текущий вклад</dt><dd></dd></div>
                     <div><dt>Начислено всего</dt><dd></dd></div>
@@ -119,15 +132,27 @@ function initInvestors(onChange) {
                     </table></div>
                 </details>`;
             card.querySelector('h3').textContent = account.name;
-            card.querySelector('.clear-btn').onclick = () => edit(account);
+            const editButton = card.querySelector('.investor-edit');
+            editButton.hidden = viewingArchive;
+            editButton.onclick = () => edit(account);
+            const archiveAction = card.querySelector('.investor-archive-action');
+            const moveToArchive = !account.archived;
+            archiveAction.textContent = moveToArchive ? 'В архив' : 'Восстановить';
+            archiveAction.onclick = () => {
+                if (!updateProfile({id: account.id, archived: moveToArchive})) return;
+                if (editing === account.id) closeForm(archive);
+                else archive.focus();
+                status.textContent = moveToArchive ? 'Инвестор перемещён в архив.' : 'Инвестор возвращён в активный список.';
+            };
             [account.capital, account.total, account.reinvested, account.rateBps].forEach((value, i) => {
                 card.querySelectorAll('dd')[i].textContent = i === 3 ? percent(value) : formatMoney(value);
             });
             const toggle = card.querySelector('input');
+            if (viewingArchive) toggle.disabled = true;
             toggle.checked = account.reinvest;
             toggle.onchange = () => {
                 if (!updateProfile({id: account.id, reinvest: toggle.checked})) toggle.checked = account.reinvest;
-                else list.querySelectorAll('.investor-card-setting input')[accounts.findIndex(entry => entry.id === account.id)]?.focus();
+                else list.querySelectorAll('.investor-card-setting input')[displayed.indexOf(account)]?.focus();
             };
             const details = card.querySelector('details');
             details.dataset.investor = account.id;
@@ -158,7 +183,7 @@ function initInvestors(onChange) {
         const split = calculateInvestorSplit(profit, accounts);
         amounts.hidden = !split;
         people.hidden = !split || profit <= 0;
-        message.textContent = !split ? 'Добавьте инвестора с положительным вкладом во вкладке «Инвесторы».'
+        message.textContent = !split ? 'Добавьте или восстановите инвестора с положительным вкладом во вкладке «Инвесторы».'
             : profit < 0 ? 'Убыток учитывается в вашем результате. У инвесторов начислений нет.' : '';
         if (!split) return;
         document.getElementById('deal-my-share').textContent = profit < 0 ? 'Мой результат'
@@ -179,7 +204,17 @@ function initInvestors(onChange) {
     }
 
     add.onclick = () => edit();
-    document.getElementById('investor-cancel').onclick = closeForm;
+    archive.onclick = () => {
+        viewingArchive = !viewingArchive;
+        archive.setAttribute('aria-pressed', String(viewingArchive));
+        add.hidden = viewingArchive;
+        activeNote.hidden = viewingArchive;
+        archiveNote.hidden = !viewingArchive;
+        closeForm(archive);
+        status.textContent = '';
+        render();
+    };
+    document.getElementById('investor-cancel').onclick = () => closeForm();
     form.onsubmit = event => {
         event.preventDefault();
         if (!name.value.trim()) {

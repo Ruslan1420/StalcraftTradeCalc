@@ -72,7 +72,7 @@ function initDeals() {
         investors.refresh(latest);
         const split = investorCheckbox.checked ? investors.split(calculateProfit(buyPrice, sellPrice, useTax)) : null;
         if (investorCheckbox.checked && !split) {
-            alert('Добавьте инвестора с положительным вкладом во вкладке «Инвесторы».');
+            alert('Добавьте или восстановите инвестора с положительным вкладом во вкладке «Инвесторы».');
             return;
         }
         let id = Date.now();

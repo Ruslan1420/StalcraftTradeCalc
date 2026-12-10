@@ -7,7 +7,7 @@
     
     <link rel="stylesheet" href="общие/оформление.css">
     <link rel="stylesheet" href="разделы/калькулятор/калькулятор.css">
-    <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=10">
+    <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=11">
     <link rel="stylesheet" href="разделы/аукцион/аукцион.css?v=1">
     <link rel="stylesheet" href="общие/компоновка.css?v=7">
     
@@ -377,9 +377,13 @@
                     <div class="history-section">
                         <div class="history-header">
                             <h2>Инвесторы</h2>
-                            <button id="investor-add" type="button" class="add-btn" aria-controls="investor-form" aria-expanded="false">Добавить инвестора</button>
+                            <div class="investor-header-actions">
+                                <button id="investor-archive" type="button" class="clear-btn" aria-pressed="false" aria-controls="investor-list">Архив</button>
+                                <button id="investor-add" type="button" class="add-btn" aria-controls="investor-form" aria-expanded="false">Добавить инвестора</button>
+                            </div>
                         </div>
-                        <p class="investor-note">Прибыль делится по долям текущих вкладов. Процент каждого инвестора применяется к его доле прибыли.</p>
+                        <p id="investor-active-note" class="investor-note">Прибыль делится по долям текущих вкладов. Процент каждого инвестора применяется к его доле прибыли.</p>
+                        <p id="investor-archive-note" class="investor-note" hidden>Архивные инвесторы сохраняют историю начислений. Чтобы снова включить инвестора в расчёт по новым сделкам, восстановите его.</p>
                         <form id="investor-form" hidden>
                             <h3 id="investor-form-title">Новый инвестор</h3>
                             <div class="investor-fields">
@@ -394,7 +398,7 @@
                             </div>
                         </form>
                         <p id="investor-status" class="investor-note" role="status"></p>
-                        <p id="investors-empty" class="investor-note">Инвесторов пока нет.</p>
+                        <p id="investors-empty" class="investor-note">Активных инвесторов пока нет.</p>
                     </div>
                     <div id="investor-list"></div>
                 </section>
@@ -467,8 +471,8 @@
     <script src="разделы/калькулятор/расчёт-крафта.js"></script>
     <script src="разделы/перепродажи/графики.js?v=9"></script>
     <script src="разделы/перепродажи/статистика.js?v=7"></script>
-    <script src="разделы/перепродажи/инвесторы.js?v=10"></script>
-    <script src="разделы/перепродажи/сделки.js?v=10"></script>
+    <script src="разделы/перепродажи/инвесторы.js?v=11"></script>
+    <script src="разделы/перепродажи/сделки.js?v=11"></script>
     <script src="разделы/аукцион/аукцион.js?v=1"></script>
     <script src="приложение.js?v=9"></script>
 </body>

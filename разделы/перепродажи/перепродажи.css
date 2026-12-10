@@ -64,6 +64,9 @@ th { color: var(--muted); font-size: 14px; }
 .investor-note { color: var(--muted); margin-top: 10px; }
 #investor-status:empty { display: none; }
 #investor-add, .investor-actions .add-btn { margin-top: 0; }
+.investor-header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+#investor-archive, .investor-archive-action { font-size: .875rem; padding: 6px 10px; white-space: nowrap; }
+#investor-archive[aria-pressed="true"] { color: #241a0a; background: var(--amber); border-color: var(--amber); }
 #investor-form { margin-top: 16px; }
 .investor-fields { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, .65fr)); gap: 12px; margin: 12px 0; }
 .investor-fields input { display: block; margin-top: 4px; }
