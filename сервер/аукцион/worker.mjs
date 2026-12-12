@@ -156,13 +156,22 @@ export class InvestorReport {
                 !Array.isArray(investors) || !investors.every(investor =>
                     investor && typeof investor.name === 'string' && investor.name.length <= 80 &&
                     typeof investor.archived === 'boolean' && nonNegative(investor.total) &&
+                    (investor.balances === undefined || (investor.balances &&
+                        nonNegative(investor.balances.capital) && nonNegative(investor.balances.reinvested) &&
+                        nonNegative(investor.balances.rateBps) && investor.balances.rateBps <= 10000 &&
+                        typeof investor.balances.reinvest === 'boolean')) &&
                     investor.days && typeof investor.days === 'object' && !Array.isArray(investor.days) &&
                     Object.entries(investor.days).every(([day, amount]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && nonNegative(amount)))) {
                 return new Response(null, {status:400});
             }
             try { new Intl.DateTimeFormat('ru-RU', {timeZone}); } catch { return new Response(null, {status:400}); }
             report.timeZone = timeZone;
-            report.investors = investors.map(({name, archived, total, days}) => ({name, archived, total, days}));
+            report.investors = investors.map(({name, archived, total, days, balances}) => ({
+                name, archived, total, days, ...(balances === undefined ? {} : {balances: {
+                    capital: balances.capital, reinvested: balances.reinvested,
+                    rateBps: balances.rateBps, reinvest: balances.reinvest
+                }})
+            }));
         }
         const saved = await this.storage.transaction(async txn => {
             if (await txn.get('report') === null) return false;
