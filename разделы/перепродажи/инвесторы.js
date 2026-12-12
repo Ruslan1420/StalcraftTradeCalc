@@ -118,7 +118,7 @@ function initInvestors(onChange) {
         empty.textContent = viewingArchive ? 'Архив пока пуст.' : 'Активных инвесторов пока нет.';
         list.replaceChildren(...displayed.map(account => {
             const card = document.createElement('article');
-            card.className = 'history-section investor-card';
+            card.className = 'investor-card';
             card.innerHTML = `
                 <div class="history-header">
                     <h3></h3>

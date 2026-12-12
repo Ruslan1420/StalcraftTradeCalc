@@ -71,7 +71,14 @@ th { color: var(--muted); font-size: 14px; }
 .investor-fields { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, .65fr)); gap: 12px; margin: 12px 0; }
 .investor-fields input { display: block; margin-top: 4px; }
 .investor-actions { display: flex; gap: 8px; margin-top: 12px; }
-#investor-list { display: grid; gap: 12px; margin-top: 12px; }
+.investor-card-list { display: grid; margin-top: 12px; min-width: 0; }
+.investor-card-list > .investor-card { padding: 20px 0; min-width: 0; }
+.investor-card-list > .investor-card + .investor-card { border-top: 1px solid var(--line); }
+.investor-card-list > .investor-card:last-child { padding-bottom: 0; }
+.report-investor-summary .investor-balances { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
+.report-reinvest-status { font-size: .9rem; color: var(--muted); }
+.report-reinvest-status[data-reinvest="true"] { color: var(--amber); }
+.report-reinvest-status[data-reinvest="false"] { color: var(--muted); }
 .investor-card h3 { overflow-wrap: anywhere; }
 .investor-balances { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
 .investor-balances dt { color: var(--muted); font-size: .875rem; }

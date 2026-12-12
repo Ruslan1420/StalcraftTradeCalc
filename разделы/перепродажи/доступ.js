@@ -23,7 +23,9 @@ function initSharing() {
                     const day = reportDayKey(date, timeZone);
                     days[day] = (days[day] ?? 0) + payment.amount;
                 }
-                return {name: account.name, archived: Boolean(account.archived), total: account.total, days};
+                return {name: account.name, archived: Boolean(account.archived), total: account.total, days,
+                    balances: {capital: account.capital, reinvested: account.reinvested,
+                        rateBps: account.rateBps, reinvest: Boolean(account.reinvest)}};
             });
         return {rows, investors, timeZone};
     }

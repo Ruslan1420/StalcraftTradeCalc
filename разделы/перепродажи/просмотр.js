@@ -18,21 +18,58 @@ const selectedDay = createReportDatePicker(() => {
 
 function renderInvestors(investors, day) {
     const notice = document.getElementById('report-investors-message');
-    const table = document.getElementById('report-investor-table');
-    const body = document.getElementById('report-investor-rows');
+    const list = document.getElementById('report-investor-rows');
     const available = Array.isArray(investors);
     const displayed = available ? investors.filter(investor => investor.archived === viewingArchive) : [];
+    const open = new Set([...list.querySelectorAll('details[open]')].map(details => details.dataset.investor));
     archiveButton.hidden = !available;
     document.getElementById('report-investor-title').textContent = viewingArchive ? 'Архив инвесторов' : 'Прибыль инвесторов';
     notice.hidden = displayed.length > 0;
     notice.textContent = !available ? 'В этом отчёте пока нет индивидуальных начислений. Запросите обновление у владельца.'
         : viewingArchive ? 'Архив пока пуст.' : 'Активных инвесторов пока нет.';
-    table.hidden = !notice.hidden;
-    body.replaceChildren(...displayed.map(investor => {
-        const row = document.createElement('tr');
-        const values = [investor.name, priceFormat.format(investor.days?.[day] ?? 0) + ' ₽', priceFormat.format(investor.total) + ' ₽'];
-        for (const value of values) row.insertCell().textContent = value;
-        return row;
+    list.hidden = !displayed.length;
+    const money = value => Number.isFinite(value) ? priceFormat.format(value) + ' ₽' : '—';
+    const percent = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2});
+    list.replaceChildren(...displayed.map((investor, index) => {
+        const card = document.createElement('article');
+        card.className = 'investor-card';
+        card.innerHTML = `
+            <h3></h3>
+            <dl class="investor-balances">
+                <div><dt>Текущий вклад</dt><dd></dd></div>
+                <div><dt>За выбранный день</dt><dd></dd></div>
+                <div><dt>Начислено всего</dt><dd></dd></div>
+                <div><dt>Добавлено ко вкладу</dt><dd></dd></div>
+                <div><dt>Процент прибыли</dt><dd></dd></div>
+            </dl>
+            <p class="investor-card-setting report-reinvest-status"></p>
+            <details><summary>История начислений по дням</summary>
+                <p class="investor-note" hidden>Начислений по датам пока нет.</p>
+                <div class="table-container"><table>
+                    <thead><tr><th>Дата</th><th>Начислено</th></tr></thead><tbody></tbody>
+                </table></div>
+            </details>`;
+        card.querySelector('h3').textContent = investor.name;
+        const balances = investor.balances;
+        const values = [money(balances?.capital), money(investor.days?.[day] ?? 0), money(investor.total),
+            money(balances?.reinvested), Number.isFinite(balances?.rateBps) ? percent.format(balances.rateBps / 100) + '%' : '—'];
+        card.querySelectorAll('dd').forEach((cell, i) => { cell.textContent = values[i]; });
+        const status = card.querySelector('.report-reinvest-status');
+        status.textContent = typeof balances?.reinvest !== 'boolean' ? 'Реинвестирование: данные появятся после обновления отчёта'
+            : balances.reinvest ? '✓ Реинвестирование включено' : '○ Реинвестирование выключено';
+        if (typeof balances?.reinvest === 'boolean') status.dataset.reinvest = String(balances.reinvest);
+        const details = card.querySelector('details');
+        details.dataset.investor = JSON.stringify([investor.name, investor.archived, index]);
+        details.open = open.has(details.dataset.investor);
+        const days = Object.entries(investor.days ?? {}).sort(([a], [b]) => b.localeCompare(a));
+        details.querySelector('p').hidden = days.length > 0;
+        details.querySelector('.table-container').hidden = !days.length;
+        for (const [date, amount] of days) {
+            const row = details.querySelector('tbody').insertRow();
+            row.insertCell().textContent = date.split('-').reverse().join('.');
+            row.insertCell().textContent = money(amount);
+        }
+        return card;
     }));
 }
 

@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="общие/янтарный-дуб.svg?v=1">
 <link rel="stylesheet" href="общие/оформление.css">
 <link rel="stylesheet" href="общие/компоновка.css">
-<link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=18">
+<link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=19">
 </head><body>
 <main class="main-content">
 <div class="section-heading"><h1>Отчёт инвестора</h1><p id="status" role="status">Загрузка…</p></div>
@@ -25,19 +25,14 @@
 <section class="history-section report-investor-summary">
     <div class="history-header">
         <h2 id="report-investor-title">Прибыль инвесторов</h2>
-        <button id="report-investor-archive" type="button" class="clear-btn" aria-pressed="false" aria-controls="report-investor-table">Архив</button>
+        <button id="report-investor-archive" type="button" class="clear-btn" aria-pressed="false" aria-controls="report-investor-rows">Архив</button>
     </div>
     <p id="report-investors-message" class="investor-note" hidden></p>
-    <div id="report-investor-table" class="table-container" hidden>
-        <table>
-            <thead><tr><th scope="col">Инвестор</th><th scope="col">За выбранный день</th><th scope="col">Всего начислено</th></tr></thead>
-            <tbody id="report-investor-rows"></tbody>
-        </table>
-    </div>
+    <div id="report-investor-rows" class="investor-card-list" hidden></div>
 </section>
 <section class="profit-chart"><h2>Все сделки с датой</h2><div id="profit-plot"></div></section>
 </div></main>
 <script src="разделы/перепродажи/графики.js?v=18"></script>
 <script src="разделы/перепродажи/дата.js?v=1"></script>
-<script src="разделы/перепродажи/просмотр.js?v=18"></script>
+<script src="разделы/перепродажи/просмотр.js?v=19"></script>
 </body></html>

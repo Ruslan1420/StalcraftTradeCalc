@@ -8,7 +8,7 @@
     
     <link rel="stylesheet" href="общие/оформление.css">
     <link rel="stylesheet" href="разделы/калькулятор/калькулятор.css">
-    <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=18">
+    <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=19">
     <link rel="stylesheet" href="разделы/аукцион/аукцион.css?v=3">
     <link rel="stylesheet" href="общие/компоновка.css?v=16">
     
@@ -384,7 +384,7 @@
                 <section id="report-investors" hidden>
                     <details class="history-section" style="margin-bottom:16px">
                         <summary style="cursor:pointer;color:var(--amber)">Просмотр для инвесторов</summary>
-                        <p class="investor-note">Все, у кого есть ссылка, увидят графики сделок, названия предметов, прибыль активных инвесторов и архив начислений.</p>
+                        <p class="investor-note">Все, у кого есть ссылка, увидят графики сделок, названия предметов, вклады, процент прибыли, начисления и настройки реинвестирования инвесторов, включая архив.</p>
                         <button class="add-btn" id="share-live">Включить онлайн-доступ</button>
                         <button class="clear-btn" id="share-stop" hidden>Отозвать ссылку</button>
                         <button class="clear-btn" id="share-copy">Ссылка на снимок</button>
@@ -393,7 +393,7 @@
                     </details>
                     <div class="history-section">
                         <div class="history-header">
-                            <h2>Инвесторы</h2>
+                            <h2>Прибыль инвесторов</h2>
                             <div class="investor-header-actions">
                                 <button id="investor-archive" type="button" class="clear-btn" aria-pressed="false" aria-controls="investor-list">Архив</button>
                                 <button id="investor-add" type="button" class="add-btn" aria-controls="investor-form" aria-expanded="false">Добавить инвестора</button>
@@ -416,8 +416,8 @@
                         </form>
                         <p id="investor-status" class="investor-note" role="status"></p>
                         <p id="investors-empty" class="investor-note">Активных инвесторов пока нет.</p>
+                        <div id="investor-list" class="investor-card-list"></div>
                     </div>
-                    <div id="investor-list"></div>
                 </section>
             </div>
             <section id="auction-mode" class="mode-panel" data-api="https://stalcraft-trade-calc-auction.dypvmain.workers.dev">
@@ -503,10 +503,10 @@
     <script src="разделы/перепродажи/графики.js?v=18"></script>
     <script src="разделы/перепродажи/дата.js?v=1"></script>
     <script src="разделы/перепродажи/статистика.js?v=18"></script>
-    <script src="разделы/перепродажи/инвесторы.js?v=13"></script>
+    <script src="разделы/перепродажи/инвесторы.js?v=14"></script>
     <script src="разделы/перепродажи/сделки.js?v=18"></script>
     <script src="разделы/аукцион/аукцион.js?v=2"></script>
-    <script src="разделы/перепродажи/доступ.js?v=17"></script>
+    <script src="разделы/перепродажи/доступ.js?v=19"></script>
     <script src="приложение.js?v=9"></script>
 </body>
 </html>
