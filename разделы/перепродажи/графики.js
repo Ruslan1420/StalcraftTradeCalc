@@ -16,9 +16,12 @@ function axisStep(range, count) {
     return ([1, 2, 5, 10].find(n => n * magnitude >= raw) || 10) * magnitude;
 }
 
-function updateTradeChart(id, sales) {
+function updateTradeChart(id, sales, timeZone) {
     if (!tradeCharts.has(id)) tradeCharts.set(id, new TradeChart(id));
-    tradeCharts.get(id).update(sales.map(sale => ({...sale, value: sale.profit})));
+    const chart = tradeCharts.get(id);
+    chart.timeZone = timeZone;
+    chart.dateFormat = timeZone ? new Intl.DateTimeFormat('ru-RU', {dateStyle: 'short', timeStyle:'medium', timeZone}) : fullDate;
+    chart.update(sales.map(sale => ({...sale, value: sale.profit})));
 }
 
 class TradeChart {
@@ -81,7 +84,7 @@ class TradeChart {
         if (!present) {
             this.zoom = 1;
             this.empty.textContent = emptyMessage ?? (this.root.id === 'day-plot'
-                ? 'Сегодня пока нет сделок.'
+                ? 'За выбранный день сделок нет.'
                 : 'График появится после первой сделки с датой.');
             return;
         }
@@ -127,7 +130,7 @@ class TradeChart {
         const p = this.points[Number(index)];
         const amount = this.tip.querySelector('b');
         this.tip.querySelector('strong').textContent = p.name;
-        this.tip.querySelector('time').textContent = fullDate.format(p.time);
+        this.tip.querySelector('time').textContent = (this.dateFormat ?? fullDate).format(p.time);
         const sign = profitSign(p.value);
         const labels = {positive: 'Прибыль', negative: 'Убыток', neutral: 'Результат'};
         const label = this.priceHistory ? 'Цена продажи' : labels[sign];
@@ -170,7 +173,8 @@ class TradeChart {
             output.push(`<path class="plot-grid" d="M${this.left} ${y}h${this.w}"/><text x="${this.left-6}" y="${y+4}" text-anchor="end">${label(value)}</text>`);
         }
         const ticks = Math.max(1,Math.min(6,Math.floor(this.w / 106)));
-        const timeFormat = new Intl.DateTimeFormat('ru-RU',dx>=86400000*ticks ? {day:'2-digit',month:'2-digit',year:'2-digit'} : {hour:'2-digit',minute:'2-digit',second:'2-digit',...(dx<ticks*1000 ? {fractionalSecondDigits:3} : {})});
+        const dateOptions = dx>=86400000*ticks ? {day:'2-digit',month:'2-digit',year:'2-digit'} : {hour:'2-digit',minute:'2-digit',second:'2-digit',...(dx<ticks*1000 ? {fractionalSecondDigits:3} : {})};
+        const timeFormat = new Intl.DateTimeFormat('ru-RU', {...dateOptions, timeZone: this.timeZone});
         for(let i=0;i<=ticks;i++) {
             const x=this.left+this.w*i/ticks;
             output.push(`<path class="plot-grid" d="M${x} ${plotTop}V${bottom+4}"/><text x="${x}" y="${bottom+19}" text-anchor="${i===0?'start':i===ticks?'end':'middle'}">${timeFormat.format(x0+dx*i/ticks)}</text>`);

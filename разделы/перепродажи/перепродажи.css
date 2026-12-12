@@ -87,3 +87,13 @@ th { color: var(--muted); font-size: 14px; }
 .daily-grid strong { font-size: clamp(22px, 2.2vw, 36px); }
 #daily-investors { color: var(--amber); }
 #share-status { margin-block: 12px; }
+.daily-date-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; }
+.daily-date-controls input { width: auto; max-width: 100%; font-size: .875rem; padding: 8px; }
+.daily-date-controls label { color: var(--muted); font-size: .875rem; }
+.daily-date-controls .clear-btn { font-size: .875rem; padding: 8px 10px; }
+.report-investor-summary { margin-bottom: 20px; }
+.report-investor-summary td:nth-child(n+3), .report-investor-summary th:nth-child(n+3) {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}

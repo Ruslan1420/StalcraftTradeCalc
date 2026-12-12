@@ -6,11 +6,27 @@ function initSharing() {
     const stop = document.getElementById('share-stop');
     const key = 'stalcraft_report_writer';
     const secret = () => siteStorage.read(key);
-    const snapshot = () => siteStorage.read('stalcraft_resells', []).map(deal => [
-        dealDate(deal)?.getTime() ?? null, deal.name,
-        Math.round(calculateProfit(deal.buyPrice, deal.sellPrice, deal.useTax) * 100) / 100,
-        deal.investorSplit?.investorAmount ?? 0
-    ]);
+    function snapshot() {
+        const deals = siteStorage.read('stalcraft_resells', []);
+        const rows = deals.map(deal => [
+            dealDate(deal)?.getTime() ?? null, deal.name,
+            Math.round(calculateProfit(deal.buyPrice, deal.sellPrice, deal.useTax) * 100) / 100,
+            deal.investorSplit?.investorAmount ?? 0
+        ]);
+        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const investors = getInvestorAccounts(siteStorage.read(investorStorageKey, []), deals)
+            .map(account => {
+                const days = {};
+                for (const {deal, payment} of account.history) {
+                    const date = dealDate(deal);
+                    if (!date) continue;
+                    const day = reportDayKey(date, timeZone);
+                    days[day] = (days[day] ?? 0) + payment.amount;
+                }
+                return {name: account.name, archived: Boolean(account.archived), total: account.total, days};
+            });
+        return {rows, investors, timeZone};
+    }
     function display(fragment, message) {
         field.value = new URL('report.html#' + fragment, location.href).href;
         field.hidden = false;
@@ -23,7 +39,7 @@ function initSharing() {
     }
     document.getElementById('share-copy').onclick = async () => {
         try {
-            const data = JSON.stringify({updated: Date.now(), rows: snapshot()});
+            const data = JSON.stringify({updated: Date.now(), ...snapshot()});
             const stream = new Blob([data]).stream().pipeThrough(new CompressionStream('gzip'));
             const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
             if (bytes.length > 20000) throw Error();

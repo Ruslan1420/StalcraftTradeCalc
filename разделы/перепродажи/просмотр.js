@@ -2,6 +2,45 @@ const [kind, token] = location.hash.slice(1).split(/=(.*)/);
 const message = document.getElementById('status');
 const reports = document.getElementById('reports');
 const endpoint = 'https://stalcraft-trade-calc-auction.dypvmain.workers.dev/report';
+let currentReport;
+const selectedDay = createReportDatePicker(() => {
+    if (tradeCharts.has('day-plot')) tradeCharts.get('day-plot').zoom = 1;
+    if (currentReport) renderReport(currentReport);
+});
+
+function renderInvestors(investors, day) {
+    const notice = document.getElementById('report-investors-message');
+    const table = document.getElementById('report-investor-table');
+    const body = document.getElementById('report-investor-rows');
+    notice.hidden = Array.isArray(investors) && investors.length > 0;
+    notice.textContent = Array.isArray(investors) ? 'Инвесторов пока нет.' : 'В этом отчёте пока нет индивидуальных начислений. Запросите обновление у владельца.';
+    table.hidden = !notice.hidden;
+    body.replaceChildren(...(investors ?? []).map(investor => {
+        const row = document.createElement('tr');
+        const values = [investor.name, investor.archived ? 'Архив' : 'Активен',
+            priceFormat.format(investor.days?.[day] ?? 0) + ' ₽', priceFormat.format(investor.total) + ' ₽'];
+        for (const value of values) row.insertCell().textContent = value;
+        return row;
+    }));
+}
+
+function renderReport(data) {
+    const points = data.rows.filter(row => Number.isFinite(row[0])).map(([time,name,profit,investors]) =>
+        ({time, name: String(name), profit: Number(profit), investors: Number(investors)}));
+    const day = selectedDay(data.timeZone);
+    const daily = points.filter(point => reportDayKey(point.time, data.timeZone) === day);
+    const profit = daily.reduce((sum,p) => sum + p.profit, 0);
+    const investors = daily.reduce((sum,p) => sum + p.investors, 0);
+    document.getElementById('count').textContent = daily.length;
+    document.getElementById('profit').textContent = priceFormat.format(profit) + ' ₽';
+    renderSplit(profit, investors);
+    renderInvestors(data.investors, day);
+    reports.hidden = false;
+    updateTradeChart('day-plot', daily, data.timeZone);
+    updateTradeChart('profit-plot', points, data.timeZone);
+    message.textContent = (kind === 'copy' ? 'Снимок' : 'Онлайн') + ' · Только просмотр · ' + fullDate.format(data.updated);
+}
+
 async function refreshReport() {
     try {
         let data;
@@ -16,21 +55,10 @@ async function refreshReport() {
             if (!response.ok) throw Error();
             data = await response.json();
         }
-        const points = data.rows.filter(row => Number.isFinite(row[0])).map(([time,name,profit,investors]) =>
-            ({time, name: String(name), profit: Number(profit), investors: Number(investors)}));
-        const day = new Date().toDateString();
-        const today = points.filter(p => new Date(p.time).toDateString() === day);
-        const profit = today.reduce((sum,p) => sum + p.profit, 0);
-        const investors = today.reduce((sum,p) => sum + p.investors, 0);
-        document.getElementById('date').textContent = new Date().toLocaleDateString('ru-RU');
-        document.getElementById('count').textContent = today.length;
-        document.getElementById('profit').textContent = priceFormat.format(profit) + ' ₽';
-        renderSplit(profit, investors);
-        reports.hidden = false;
-        updateTradeChart('day-plot', today);
-        updateTradeChart('profit-plot', points);
-        message.textContent = (kind === 'copy' ? 'Снимок' : 'Онлайн') + ' · Только просмотр · ' + fullDate.format(data.updated);
+        renderReport(data);
+        currentReport = data;
     } catch {
+        currentReport = null;
         reports.hidden = true;
         message.textContent = 'Отчёт недоступен. Проверьте соединение или запросите новую ссылку.';
     }

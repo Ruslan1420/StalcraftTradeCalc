@@ -15,7 +15,10 @@ function initDeals() {
     const dealProfit = document.getElementById('deal-profit');
     const dealCount = document.getElementById('deal-count');
     
-    const investors = initInvestors(updateDealInfo);
+    const investors = initInvestors(() => {
+        updateDealInfo();
+        sharing.publish();
+    });
     const draftFields = [itemNameInput, buyPriceInput, sellPriceInput, resellTaxCheckbox, investorCheckbox];
     function saveDraft() {
         const draft = Object.fromEntries(draftFields.map(field =>
@@ -31,6 +34,10 @@ function initDeals() {
     for (const field of draftFields) field.addEventListener('input', saveDraft);
     let deals = [];
     const sharing = initSharing();
+    const selectedDay = createReportDatePicker(() => {
+        if (tradeCharts.has('day-plot')) tradeCharts.get('day-plot').zoom = 1;
+        updateReport(deals, selectedDay());
+    });
     function loadDeals() {
         deals = siteStorage.read('stalcraft_resells', []);
         refreshDeals();
@@ -39,7 +46,7 @@ function initDeals() {
     function refreshDeals() {
         investors.refresh(deals);
         renderDeals();
-        updateStats(deals);
+        updateStats(deals, selectedDay());
         updateDealInfo();
     }
     
@@ -152,11 +159,11 @@ function initDeals() {
     function scheduleReport() {
         const now = new Date();
         const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-        setTimeout(() => { updateReport(deals); scheduleReport(); }, next - now + 50);
+        setTimeout(() => { updateReport(deals, selectedDay()); scheduleReport(); }, next - now + 50);
     }
     scheduleReport();
     document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) updateReport(deals);
+        if (!document.hidden) updateReport(deals, selectedDay());
     });
 
     function updateDealInfo() {

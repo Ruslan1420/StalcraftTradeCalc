@@ -8,8 +8,8 @@
     
     <link rel="stylesheet" href="общие/оформление.css">
     <link rel="stylesheet" href="разделы/калькулятор/калькулятор.css">
-    <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=14">
-    <link rel="stylesheet" href="разделы/аукцион/аукцион.css?v=1">
+    <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=17">
+    <link rel="stylesheet" href="разделы/аукцион/аукцион.css?v=3">
     <link rel="stylesheet" href="общие/компоновка.css?v=16">
     
     
@@ -336,7 +336,12 @@
                 </figure>
                 </section>
                 <section class="daily-report" id="report-day" hidden><div>
-                    <h2>Сегодня <small id="report-date"></small></h2>
+                    <h2>Статистика за день</h2>
+                    <div class="daily-date-controls">
+                        <label for="report-day-input">Дата</label>
+                        <input id="report-day-input" type="date">
+                        <button id="report-today" type="button" class="clear-btn">Сегодня</button>
+                    </div>
                     <div class="daily-grid">
                         <div>Сделок за день<strong id="daily-count">0</strong></div>
                         <div>Прибыль за день<strong id="daily-profit">0 ₽</strong></div>
@@ -379,7 +384,7 @@
                 <section id="report-investors" hidden>
                     <details class="history-section" style="margin-bottom:16px">
                         <summary style="cursor:pointer;color:var(--amber)">Просмотр для инвесторов</summary>
-                        <p class="investor-note">Все, у кого есть ссылка, увидят графики сделок, названия предметов и распределение прибыли. Имена и вклады скрыты.</p>
+                         <p class="investor-note">Все, у кого есть ссылка, увидят графики сделок, названия предметов, имена инвесторов и их начисленную прибыль.</p>
                         <button class="add-btn" id="share-live">Включить онлайн-доступ</button>
                         <button class="clear-btn" id="share-stop" hidden>Отозвать ссылку</button>
                         <button class="clear-btn" id="share-copy">Ссылка на снимок</button>
@@ -417,6 +422,8 @@
             </div>
             <section id="auction-mode" class="mode-panel" data-api="https://stalcraft-trade-calc-auction.dypvmain.workers.dev">
                 <div class="section-heading"><h1>Аукцион</h1><p>Текущие лоты и история продаж · RU</p></div>
+                <div class="auction-closure-zone">
+                <div class="auction-locked-content" inert>
                 <nav class="report-nav" aria-label="Данные аукциона">
                     <button type="button" aria-controls="auction-lots" aria-pressed="true">Текущие лоты</button>
                     <button type="button" aria-controls="auction-history" aria-pressed="false">История продаж</button>
@@ -474,6 +481,15 @@
                         <button id="auction-more" type="button" hidden>Загрузить ещё</button>
                     </div>
                 </div>
+                </div>
+                <div class="auction-cordon" role="status">
+                    <div class="auction-cordon-band cordon-one" aria-hidden="true"></div>
+                    <div class="auction-cordon-band cordon-two" aria-hidden="true"></div>
+                    <div class="auction-cordon-notice">
+                        <strong>Закрыто на доработку</strong>
+                    </div>
+                </div>
+                </div>
             </section>
         </main>
         
@@ -484,12 +500,13 @@
 
     <script src="общие/хранилище.js?v=10"></script>
     <script src="разделы/калькулятор/расчёт-крафта.js"></script>
-    <script src="разделы/перепродажи/графики.js?v=14"></script>
-    <script src="разделы/перепродажи/статистика.js?v=14"></script>
+    <script src="разделы/перепродажи/графики.js?v=17"></script>
+    <script src="разделы/перепродажи/дата.js?v=1"></script>
+    <script src="разделы/перепродажи/статистика.js?v=17"></script>
     <script src="разделы/перепродажи/инвесторы.js?v=12"></script>
-    <script src="разделы/перепродажи/сделки.js?v=14"></script>
+    <script src="разделы/перепродажи/сделки.js?v=17"></script>
     <script src="разделы/аукцион/аукцион.js?v=2"></script>
-    <script src="разделы/перепродажи/доступ.js"></script>
+    <script src="разделы/перепродажи/доступ.js?v=17"></script>
     <script src="приложение.js?v=9"></script>
 </body>
 </html>
