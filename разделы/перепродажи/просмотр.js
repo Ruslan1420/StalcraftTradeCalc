@@ -5,12 +5,13 @@ const endpoint = 'https://stalcraft-trade-calc-auction.dypvmain.workers.dev/repo
 let currentReport;
 let viewingArchive = false;
 const archiveButton = document.getElementById('report-investor-archive');
-archiveButton.onclick = () => {
+function showArchiveView() {
     viewingArchive = !viewingArchive;
     archiveButton.setAttribute('aria-pressed', String(viewingArchive));
     archiveButton.textContent = viewingArchive ? 'Активные инвесторы' : 'Архив';
     if (currentReport) renderInvestors(currentReport.investors, selectedDay(currentReport.timeZone));
-};
+}
+bindArchiveTransition(archiveButton, document.getElementById('report-investor-content'), () => viewingArchive, showArchiveView);
 const selectedDay = createReportDatePicker(() => {
     if (tradeCharts.has('day-plot')) tradeCharts.get('day-plot').zoom = 1;
     if (currentReport) renderReport(currentReport);
@@ -21,6 +22,10 @@ function renderInvestors(investors, day) {
     const list = document.getElementById('report-investor-rows');
     const available = Array.isArray(investors);
     const displayed = available ? investors.filter(investor => investor.archived === viewingArchive) : [];
+    const active = available ? investors.filter(investor => !investor.archived) : [];
+    const hasCapital = available && active.every(investor => Number.isFinite(investor.balances?.capital));
+    document.getElementById('report-investor-capital-total').textContent = hasCapital
+        ? priceFormat.format(active.reduce((sum, investor) => sum + investor.balances.capital, 0)) + ' ₽' : '—';
     const open = new Set([...list.querySelectorAll('details[open]')].map(details => details.dataset.investor));
     archiveButton.hidden = !available;
     document.getElementById('report-investor-title').textContent = viewingArchive ? 'Архив инвесторов' : 'Прибыль инвесторов';

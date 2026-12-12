@@ -8,7 +8,7 @@
     
     <link rel="stylesheet" href="общие/оформление.css">
     <link rel="stylesheet" href="разделы/калькулятор/калькулятор.css">
-    <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=19">
+    <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=20">
     <link rel="stylesheet" href="разделы/аукцион/аукцион.css?v=3">
     <link rel="stylesheet" href="общие/компоновка.css?v=16">
     
@@ -395,28 +395,31 @@
                         <div class="history-header">
                             <h2>Прибыль инвесторов</h2>
                             <div class="investor-header-actions">
-                                <button id="investor-archive" type="button" class="clear-btn" aria-pressed="false" aria-controls="investor-list">Архив</button>
+                                <button id="investor-archive" type="button" class="clear-btn" aria-pressed="false" aria-controls="investor-archive-content">Архив</button>
                                 <button id="investor-add" type="button" class="add-btn" aria-controls="investor-form" aria-expanded="false">Добавить инвестора</button>
                             </div>
                         </div>
-                        <p id="investor-active-note" class="investor-note">Прибыль делится по долям текущих вкладов. Процент каждого инвестора применяется к его доле прибыли.</p>
-                        <p id="investor-archive-note" class="investor-note" hidden>Архивные инвесторы сохраняют историю начислений. Чтобы снова включить инвестора в расчёт по новым сделкам, восстановите его.</p>
-                        <form id="investor-form" hidden>
-                            <h3 id="investor-form-title">Новый инвестор</h3>
-                            <div class="investor-fields">
-                                <label>Имя <input id="investor-name" maxlength="80" required></label>
-                                <label>Внесено, ₽ <input id="investor-contribution" type="number" min="0" max="9007199254740991" step="1" required></label>
-                                <label>Процент прибыли <input id="investor-rate" type="number" min="0" max="100" step="0.01" value="30" required></label>
-                            </div>
-                            <label class="checkbox"><input type="checkbox" id="investor-reinvest"> Добавлять начисления ко вкладу</label>
-                            <div class="investor-actions">
-                                <button type="submit" class="add-btn">Сохранить</button>
-                                <button type="button" id="investor-cancel" class="clear-btn">Отмена</button>
-                            </div>
-                        </form>
-                        <p id="investor-status" class="investor-note" role="status"></p>
-                        <p id="investors-empty" class="investor-note">Активных инвесторов пока нет.</p>
-                        <div id="investor-list" class="investor-card-list"></div>
+                        <dl class="investor-capital-total"><div><dt>Текущий вклад активных инвесторов</dt><dd id="investor-capital-total">0 ₽</dd></div></dl>
+                        <div id="investor-archive-content">
+                            <p id="investor-active-note" class="investor-note">Прибыль делится по долям текущих вкладов. Процент каждого инвестора применяется к его доле прибыли.</p>
+                            <p id="investor-archive-note" class="investor-note" hidden>Архивные инвесторы сохраняют историю начислений. Чтобы снова включить инвестора в расчёт по новым сделкам, восстановите его.</p>
+                            <form id="investor-form" hidden>
+                                <h3 id="investor-form-title">Новый инвестор</h3>
+                                <div class="investor-fields">
+                                    <label>Имя <input id="investor-name" maxlength="80" required></label>
+                                    <label>Внесено, ₽ <input id="investor-contribution" type="number" min="0" max="9007199254740991" step="1" required></label>
+                                    <label>Процент прибыли <input id="investor-rate" type="number" min="0" max="100" step="0.01" value="30" required></label>
+                                </div>
+                                <label class="checkbox"><input type="checkbox" id="investor-reinvest"> Добавлять начисления ко вкладу</label>
+                                <div class="investor-actions">
+                                    <button type="submit" class="add-btn">Сохранить</button>
+                                    <button type="button" id="investor-cancel" class="clear-btn">Отмена</button>
+                                </div>
+                            </form>
+                            <p id="investor-status" class="investor-note" role="status"></p>
+                            <p id="investors-empty" class="investor-note">Активных инвесторов пока нет.</p>
+                            <div id="investor-list" class="investor-card-list"></div>
+                        </div>
                     </div>
                 </section>
             </div>
@@ -503,7 +506,8 @@
     <script src="разделы/перепродажи/графики.js?v=18"></script>
     <script src="разделы/перепродажи/дата.js?v=1"></script>
     <script src="разделы/перепродажи/статистика.js?v=18"></script>
-    <script src="разделы/перепродажи/инвесторы.js?v=14"></script>
+    <script src="разделы/перепродажи/архив.js?v=1"></script>
+    <script src="разделы/перепродажи/инвесторы.js?v=15"></script>
     <script src="разделы/перепродажи/сделки.js?v=18"></script>
     <script src="разделы/аукцион/аукцион.js?v=2"></script>
     <script src="разделы/перепродажи/доступ.js?v=19"></script>

@@ -75,7 +75,7 @@ function initInvestors(onChange) {
     const people = document.getElementById('deal-investor-people');
     const percent = bps => `${investorPercent.format(bps / 100)}%`;
     let accounts = [], deals = [], editing = null;
-    let viewingArchive = false, changingArchive = false;
+    let viewingArchive = false;
 
     function edit(account = null) {
         editing = account?.id ?? null;
@@ -113,6 +113,8 @@ function initInvestors(onChange) {
 
     function render() {
         const open = new Set([...list.querySelectorAll('details[open]')].map(entry => entry.dataset.investor));
+        const currentCapital = accounts.filter(account => !account.archived).reduce((sum, account) => sum + account.capital, 0);
+        document.getElementById('investor-capital-total').textContent = formatMoney(currentCapital);
         const displayed = accounts.filter(account => Boolean(account.archived) === viewingArchive);
         empty.hidden = displayed.length > 0;
         empty.textContent = viewingArchive ? 'Архив пока пуст.' : 'Активных инвесторов пока нет.';
@@ -241,38 +243,7 @@ function initInvestors(onChange) {
         render();
     }
 
-    function animateArchiveView(keyframes, duration) {
-        return [list, empty, activeNote, archiveNote]
-            .filter(element => !element.hidden)
-            .map(element => element.animate(keyframes, {duration, easing: 'ease-out', fill: 'both'}));
-    }
-
-    archive.onclick = async () => {
-        if (changingArchive) return;
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches || !list.animate) {
-            showArchiveView();
-            return;
-        }
-        changingArchive = list.inert = true;
-        const direction = viewingArchive ? -1 : 1;
-        const centered = {opacity: 1, transform: 'translateX(0)'};
-        const outgoing = animateArchiveView([centered, {
-            opacity: 0, transform: `translateX(${-16 * direction}px)`
-        }], 140);
-        let incoming = [];
-        try {
-            await Promise.all(outgoing.map(animation => animation.finished));
-            showArchiveView();
-            outgoing.forEach(animation => animation.cancel());
-            incoming = animateArchiveView([{
-                opacity: 0, transform: `translateX(${20 * direction}px)`
-            }, centered], 240);
-            await Promise.all(incoming.map(animation => animation.finished));
-        } finally {
-            for (const animation of [...outgoing, ...incoming]) animation.cancel();
-            changingArchive = list.inert = false;
-        }
-    };
+    bindArchiveTransition(archive, document.getElementById('investor-archive-content'), () => viewingArchive, showArchiveView);
     document.getElementById('investor-cancel').onclick = () => closeForm();
     form.onsubmit = event => {
         event.preventDefault();
