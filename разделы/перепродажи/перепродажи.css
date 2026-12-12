@@ -65,8 +65,8 @@ th { color: var(--muted); font-size: 14px; }
 #investor-status:empty { display: none; }
 #investor-add, .investor-actions .add-btn { margin-top: 0; }
 .investor-header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-#investor-archive, .investor-archive-action { font-size: .875rem; padding: 6px 10px; white-space: nowrap; }
-#investor-archive[aria-pressed="true"] { color: #241a0a; background: var(--amber); border-color: var(--amber); }
+#investor-archive, #report-investor-archive, .investor-archive-action, .investor-delete { font-size: .875rem; padding: 6px 10px; white-space: nowrap; }
+#investor-archive[aria-pressed="true"], #report-investor-archive[aria-pressed="true"] { color: #241a0a; background: var(--amber); border-color: var(--amber); }
 #investor-form { margin-top: 16px; }
 .investor-fields { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, .65fr)); gap: 12px; margin: 12px 0; }
 .investor-fields input { display: block; margin-top: 4px; }
@@ -92,7 +92,7 @@ th { color: var(--muted); font-size: 14px; }
 .daily-date-controls label { color: var(--muted); font-size: .875rem; }
 .daily-date-controls .clear-btn { font-size: .875rem; padding: 8px 10px; }
 .report-investor-summary { margin-bottom: 20px; }
-.report-investor-summary td:nth-child(n+3), .report-investor-summary th:nth-child(n+3) {
+.report-investor-summary td:nth-child(n+2), .report-investor-summary th:nth-child(n+2) {
     text-align: right;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;

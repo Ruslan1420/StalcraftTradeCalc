@@ -16,6 +16,8 @@ function dealDate(deal) {
 function updateReport(deals, selectedDay = reportDayKey()) {
     let dailyProfit = 0;
     let investorTotal = 0;
+    let activeIncome = 0;
+    const activeIds = new Set(siteStorage.read(investorStorageKey, []).filter(profile => !profile.archived).map(profile => profile.id));
     const dated = [];
     let unknown = 0;
     const sales = [];
@@ -33,11 +35,14 @@ function updateReport(deals, selectedDay = reportDayKey()) {
         if (day === selectedDay) {
             dailyProfit += profit;
             investorTotal += investors;
+            for (const payment of deal.investorSplit?.payments ?? []) {
+                if (activeIds.has(payment.investorId)) activeIncome += payment.amount;
+            }
             sales.push(point);
         }
     }
     document.getElementById('daily-count').textContent = sales.length;
-    renderSplit(dailyProfit, investorTotal);
+    renderSplit(dailyProfit, activeIncome, investorTotal);
     updateTradeChart('day-plot', sales);
     const daily = document.getElementById('daily-profit');
     daily.textContent = formatMoney(dailyProfit, true);

@@ -1,4 +1,5 @@
 function initDeals() {
+    cleanupArchivedTestInvestor();
     const itemNameInput = document.getElementById('item-name');
     const buyPriceInput = document.getElementById('buy-price');
     const sellPriceInput = document.getElementById('sell-price');
@@ -17,6 +18,7 @@ function initDeals() {
     
     const investors = initInvestors(() => {
         updateDealInfo();
+        updateReport(deals, selectedDay());
         sharing.publish();
     });
     const draftFields = [itemNameInput, buyPriceInput, sellPriceInput, resellTaxCheckbox, investorCheckbox];

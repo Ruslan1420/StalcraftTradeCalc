@@ -215,9 +215,9 @@ class TradeChart {
     }
 }
 
-function renderSplit(profit, investors) {
+function renderSplit(profit, investors, totalInvestorIncome = investors) {
     document.getElementById('daily-investors').textContent = priceFormat.format(investors) + ' ₽';
     const owner = document.getElementById('daily-owner');
-    owner.textContent = priceFormat.format(profit - investors) + ' ₽';
-    owner.className = profit >= investors ? 'profit-positive' : 'profit-negative';
+    owner.textContent = priceFormat.format(profit - totalInvestorIncome) + ' ₽';
+    owner.className = profit >= totalInvestorIncome ? 'profit-positive' : 'profit-negative';
 }

@@ -1,4 +1,14 @@
 const investorStorageKey = 'stalcraft_investors';
+// Однократно убираем оставшийся тестовый профиль из архива, сохраняя историю сделок.
+function cleanupArchivedTestInvestor() {
+    const cleanupKey = 'stalcraft_archive_test_cleanup_v1';
+    if (siteStorage.read(cleanupKey)) return;
+    const profiles = siteStorage.read(investorStorageKey, []);
+    const matches = profiles.filter(profile => profile.archived && profile.name === 'Тест');
+    if (matches.length === 1 && !siteStorage.write(investorStorageKey, profiles.filter(profile => profile.id !== matches[0].id))) return;
+    siteStorage.write(cleanupKey, true);
+}
+
 const investorPercent = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2});
 
 function calculateInvestorSplit(profit, accounts) {
@@ -115,6 +125,7 @@ function initInvestors(onChange) {
                     <div class="investor-header-actions">
                         <button type="button" class="clear-btn investor-edit">Редактировать</button>
                         <button type="button" class="clear-btn investor-archive-action"></button>
+                        <button type="button" class="delete-btn investor-delete" hidden>Удалить</button>
                     </div>
                 </div>
                 <dl class="investor-balances">
@@ -143,6 +154,21 @@ function initInvestors(onChange) {
                 if (editing === account.id) closeForm(archive);
                 else archive.focus();
                 status.textContent = moveToArchive ? 'Инвестор перемещён в архив.' : 'Инвестор возвращён в активный список.';
+            };
+            const deleteButton = card.querySelector('.investor-delete');
+            deleteButton.hidden = !viewingArchive;
+            deleteButton.onclick = () => {
+                if (!confirm(`Удалить инвестора «${account.name}» из архива? История сделок и ранее распределённые суммы сохранятся.`)) return;
+                const profiles = siteStorage.read(investorStorageKey, []);
+                if (!profiles.some(profile => profile.id === account.id && profile.archived)) return;
+                if (!siteStorage.write(investorStorageKey, profiles.filter(profile => profile.id !== account.id))) {
+                    status.textContent = 'Не удалось удалить инвестора. Проверьте настройки хранилища браузера.';
+                    return;
+                }
+                refresh(deals);
+                onChange();
+                archive.focus();
+                status.textContent = 'Инвестор удалён из архива.';
             };
             [account.capital, account.total, account.reinvested, account.rateBps].forEach((value, i) => {
                 card.querySelectorAll('dd')[i].textContent = i === 3 ? percent(value) : formatMoney(value);
