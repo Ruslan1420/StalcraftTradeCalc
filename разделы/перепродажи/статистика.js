@@ -21,6 +21,7 @@ function updateReport(deals) {
     const now = new Date();
     const today = midnight(now);
     let dailyProfit = 0;
+    let investorTotal = 0;
     const dated = [];
     let unknown = 0;
     const sales = [];
@@ -32,15 +33,18 @@ function updateReport(deals) {
         }
         const profit = calculateProfit(deal.buyPrice, deal.sellPrice, deal.useTax);
         const day = midnight(date);
-        const point = {time: date.getTime(), name: deal.name, profit};
+        const investors = deal.investorSplit?.investorAmount ?? 0;
+        const point = {time: date.getTime(), name: deal.name, profit, investors};
         dated.push(point);
         if (day === today) {
             dailyProfit += profit;
+            investorTotal += investors;
             sales.push(point);
         }
     }
     document.getElementById('report-date').textContent = now.toLocaleDateString('ru-RU', {day:'numeric', month:'long'});
     document.getElementById('daily-count').textContent = sales.length;
+    renderSplit(dailyProfit, investorTotal);
     updateTradeChart('day-plot', sales);
     const daily = document.getElementById('daily-profit');
     daily.textContent = formatMoney(dailyProfit, true);

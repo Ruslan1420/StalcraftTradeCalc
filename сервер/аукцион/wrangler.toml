@@ -10,3 +10,11 @@ ALLOWED_ORIGINS = "https://ruslan1420.github.io"
 name = "AUCTION_LIMIT"
 namespace_id = "1001"
 simple = { limit = 30, period = 60 }
+
+[[durable_objects.bindings]]
+name = "REPORTS"
+class_name = "InvestorReport"
+
+[[migrations]]
+tag = "investor-report-v1"
+new_sqlite_classes = ["InvestorReport"]

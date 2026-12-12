@@ -134,8 +134,10 @@ class TradeChart {
         amount.textContent = `${label} · ${priceFormat.format(Math.abs(p.value))} ₽`;
         amount.className = this.priceHistory ? '' : `profit-${sign}`;
         const details = this.tip.querySelector('span');
-        details.textContent = p.details ?? '';
-        details.hidden = !p.details;
+        const split = p.investors == null ? '' :
+            `Инвесторам · ${priceFormat.format(p.investors)} ₽\nТрейдеру · ${priceFormat.format(p.profit - p.investors)} ₽`;
+        details.textContent = p.details ?? split;
+        details.hidden = !details.textContent;
         this.tip.hidden = false;
         this.tip.style.left = clamp(Number(target.getAttribute('cx'))+10,0,this.stage.clientWidth-this.tip.offsetWidth)+'px';
         this.tip.style.top = clamp(Number(target.getAttribute('cy'))-this.tip.offsetHeight-8,0,this.stage.clientHeight-this.tip.offsetHeight)+'px';
@@ -207,4 +209,11 @@ class TradeChart {
         this.controls.querySelector('[data-action="out"]').disabled=this.zoom===1;
         this.controls.querySelector('[data-action="in"]').disabled=this.zoom===1024;
     }
+}
+
+function renderSplit(profit, investors) {
+    document.getElementById('daily-investors').textContent = priceFormat.format(investors) + ' ₽';
+    const owner = document.getElementById('daily-owner');
+    owner.textContent = priceFormat.format(profit - investors) + ' ₽';
+    owner.className = profit >= investors ? 'profit-positive' : 'profit-negative';
 }
