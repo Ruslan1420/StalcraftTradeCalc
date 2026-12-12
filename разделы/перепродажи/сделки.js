@@ -30,6 +30,7 @@ function initDeals() {
     } catch {}
     for (const field of draftFields) field.addEventListener('input', saveDraft);
     let deals = [];
+    const sharing = initSharing();
     function loadDeals() {
         deals = siteStorage.read('stalcraft_resells', []);
         refreshDeals();
@@ -48,6 +49,7 @@ function initDeals() {
             return false;
         }
         deals = next;
+        sharing.publish();
         refreshDeals();
         return true;
     }

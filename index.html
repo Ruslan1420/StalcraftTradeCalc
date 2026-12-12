@@ -7,7 +7,7 @@
     
     <link rel="stylesheet" href="общие/оформление.css">
     <link rel="stylesheet" href="разделы/калькулятор/калькулятор.css">
-    <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=11">
+    <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=14">
     <link rel="stylesheet" href="разделы/аукцион/аукцион.css?v=1">
     <link rel="stylesheet" href="общие/компоновка.css?v=7">
     
@@ -339,6 +339,8 @@
                     <div class="daily-grid">
                         <div>Сделок за день<strong id="daily-count">0</strong></div>
                         <div>Прибыль за день<strong id="daily-profit">0 ₽</strong></div>
+                        <div>Инвесторам<strong id="daily-investors">0 ₽</strong></div>
+                        <div>Мне<strong id="daily-owner">0 ₽</strong></div>
                     </div>
                 </div><figure class="day-figure"><figcaption>Прибыль и убыток по сделкам за день</figcaption>
                         <div id="day-plot"></div></figure></section>
@@ -374,6 +376,15 @@
                     </div>
                 </div>
                 <section id="report-investors" hidden>
+                    <details class="history-section" style="margin-bottom:16px">
+                        <summary style="cursor:pointer;color:var(--amber)">Просмотр для инвесторов</summary>
+                        <p class="investor-note">Все, у кого есть ссылка, увидят графики сделок, названия предметов и распределение прибыли. Имена и вклады скрыты.</p>
+                        <button class="add-btn" id="share-live">Включить онлайн-доступ</button>
+                        <button class="clear-btn" id="share-stop" hidden>Отозвать ссылку</button>
+                        <button class="clear-btn" id="share-copy">Ссылка на снимок</button>
+                        <p role="status" id="share-status"></p>
+                        <input type="text" readonly hidden id="share-url" aria-label="Ссылка для просмотра">
+                    </details>
                     <div class="history-section">
                         <div class="history-header">
                             <h2>Инвесторы</h2>
@@ -472,11 +483,12 @@
 
     <script src="общие/хранилище.js?v=10"></script>
     <script src="разделы/калькулятор/расчёт-крафта.js"></script>
-    <script src="разделы/перепродажи/графики.js?v=9"></script>
-    <script src="разделы/перепродажи/статистика.js?v=7"></script>
+    <script src="разделы/перепродажи/графики.js?v=14"></script>
+    <script src="разделы/перепродажи/статистика.js?v=14"></script>
     <script src="разделы/перепродажи/инвесторы.js?v=12"></script>
-    <script src="разделы/перепродажи/сделки.js?v=11"></script>
+    <script src="разделы/перепродажи/сделки.js?v=14"></script>
     <script src="разделы/аукцион/аукцион.js?v=2"></script>
+    <script src="разделы/перепродажи/доступ.js"></script>
     <script src="приложение.js?v=9"></script>
 </body>
 </html>

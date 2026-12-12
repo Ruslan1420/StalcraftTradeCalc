@@ -94,6 +94,7 @@ export default {
         const allowed = new Set((env.ALLOWED_ORIGINS || '').split(',').map(entry => entry.trim()));
         if (origin && !allowed.has(origin)) return errorResponse('Доступ для этого сайта не настроен.', 403);
         const url = new URL(request.url);
+        if (url.pathname === '/report') return withCors(await handleReport(request, env), origin);
         const match = /^\/auction\/([A-Za-z0-9_-]{1,16})\/(lots|history)$/.exec(url.pathname);
         const rawOffset = url.searchParams.get('offset') ?? '0';
         if (!match || request.method !== 'GET') return withCors(errorResponse('Маршрут не найден.', 404), origin);
@@ -103,3 +104,54 @@ export default {
         return withCors(await lookup(request, env, ctx, match[1], match[2], Number(rawOffset)), origin);
     }
 };
+
+// Ключ чтения определяет отдельный отчёт. Запись требует его прообраз SHA-256.
+async function handleReport(request, env) {
+    if (request.method === 'OPTIONS') return new Response(null, {headers: {
+        'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
+        'Access-Control-Allow-Headers': 'Authorization, Content-Type'
+    }});
+    const token = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get('Authorization') || '')?.[1];
+    if (!token) return new Response(null, {status: 401});
+    if (!['GET','PUT','DELETE'].includes(request.method)) return new Response(null, {status: 405});
+    const limit = await env.AUCTION_LIMIT.limit({key: 'reports:' + request.headers.get('CF-Connecting-IP')});
+    if (!limit.success) return new Response(null, {status: 429});
+    let reader = token;
+    if (request.method !== 'GET') {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+        reader = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
+    }
+    const stub = env.REPORTS.get(env.REPORTS.idFromName(reader));
+    const result = await stub.fetch(request);
+    if (request.method === 'PUT' && result.ok) return Response.json({reader});
+    return result;
+}
+
+export class InvestorReport {
+    constructor(state) { this.storage = state.storage; }
+
+    async fetch(request) {
+        if (request.method === 'GET') {
+            const report = await this.storage.get('report');
+            return Response.json(report ?? null, {status: report ? 200 : 404, headers: {'Cache-Control':'no-store'}});
+        }
+        if (request.method === 'DELETE') {
+            await this.storage.put('report', null);
+            return Response.json({revoked: true});
+        }
+        if (Number(request.headers.get('content-length')) > 110000) return new Response(null, {status:413});
+        const body = await request.text();
+        if (new TextEncoder().encode(body).length > 110000) return new Response(null, {status:413});
+        let rows;
+        try { rows = JSON.parse(body); } catch { return new Response(null, {status:400}); }
+        if (!Array.isArray(rows) || !rows.every(row => Array.isArray(row) && row.length === 4 &&
+            (row[0] === null || Number.isSafeInteger(row[0])) && typeof row[1] === 'string' &&
+            Number.isFinite(row[2]) && Number.isSafeInteger(row[3]))) return new Response(null, {status:400});
+        const saved = await this.storage.transaction(async txn => {
+            if (await txn.get('report') === null) return false;
+            await txn.put('report', {rows, updated: Date.now()});
+            return true;
+        });
+        return new Response(null, {status: saved ? 204 : 410});
+    }
+}

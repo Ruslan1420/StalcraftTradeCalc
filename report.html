@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Отчёт инвестора · Stalcraft</title>
+<link rel="stylesheet" href="общие/оформление.css">
+<link rel="stylesheet" href="общие/компоновка.css">
+<link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=14">
+</head><body>
+<main class="main-content">
+<div class="section-heading"><h1>Отчёт инвестора</h1><p id="status" role="status">Загрузка…</p></div>
+<div id="reports" hidden>
+<section class="daily-report"><div><h2>Сегодня <small id="date"></small></h2>
+<div class="daily-grid"><div>Сделок за день<strong id="count"></strong></div>
+<div>Прибыль за день<strong id="profit"></strong></div>
+<div>Инвесторам<strong id="daily-investors"></strong></div>
+<div>Трейдеру<strong id="daily-owner"></strong></div></div></div>
+<figure class="day-figure"><figcaption>Результаты сделок за день</figcaption><div id="day-plot"></div></figure></section>
+<section class="profit-chart"><h2>Все сделки с датой</h2><div id="profit-plot"></div></section>
+</div></main>
+<script src="разделы/перепродажи/графики.js?v=14"></script>
+<script src="разделы/перепродажи/просмотр.js"></script>
+</body></html>
