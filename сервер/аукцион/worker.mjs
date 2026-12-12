@@ -142,14 +142,31 @@ export class InvestorReport {
         if (Number(request.headers.get('content-length')) > 110000) return new Response(null, {status:413});
         const body = await request.text();
         if (new TextEncoder().encode(body).length > 110000) return new Response(null, {status:413});
-        let rows;
-        try { rows = JSON.parse(body); } catch { return new Response(null, {status:400}); }
+        let payload;
+        try { payload = JSON.parse(body); } catch { return new Response(null, {status:400}); }
+        const rows = Array.isArray(payload) ? payload : payload?.rows;
         if (!Array.isArray(rows) || !rows.every(row => Array.isArray(row) && row.length === 4 &&
             (row[0] === null || Number.isSafeInteger(row[0])) && typeof row[1] === 'string' &&
             Number.isFinite(row[2]) && Number.isSafeInteger(row[3]))) return new Response(null, {status:400});
+        const report = {rows, updated: Date.now()};
+        if (!Array.isArray(payload)) {
+            const {investors, timeZone} = payload;
+            const nonNegative = amount => Number.isSafeInteger(amount) && amount >= 0;
+            if (typeof timeZone !== 'string' || timeZone.length > 100 ||
+                !Array.isArray(investors) || !investors.every(investor =>
+                    investor && typeof investor.name === 'string' && investor.name.length <= 80 &&
+                    typeof investor.archived === 'boolean' && nonNegative(investor.total) &&
+                    investor.days && typeof investor.days === 'object' && !Array.isArray(investor.days) &&
+                    Object.entries(investor.days).every(([day, amount]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && nonNegative(amount)))) {
+                return new Response(null, {status:400});
+            }
+            try { new Intl.DateTimeFormat('ru-RU', {timeZone}); } catch { return new Response(null, {status:400}); }
+            report.timeZone = timeZone;
+            report.investors = investors.map(({name, archived, total, days}) => ({name, archived, total, days}));
+        }
         const saved = await this.storage.transaction(async txn => {
             if (await txn.get('report') === null) return false;
-            await txn.put('report', {rows, updated: Date.now()});
+            await txn.put('report', report);
             return true;
         });
         return new Response(null, {status: saved ? 204 : 410});
