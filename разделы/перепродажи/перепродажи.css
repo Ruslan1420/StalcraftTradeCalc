@@ -109,3 +109,7 @@ th { color: var(--muted); font-size: 14px; }
 .investor-capital-total dt { color: var(--muted); font-size: .875rem; }
 .investor-capital-total dd { margin: 4px 0 0; color: var(--amber); font-size: clamp(22px, 2.2vw, 32px); font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 #investor-archive-content, #report-investor-content { min-width: 0; }
+
+#profit-plot { min-width: 0; }
+#profit-plot .plot-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-color: #8c6b3b var(--panel); padding-bottom: 8px; }
+#profit-plot:not(.plot-zoomed) svg { touch-action: pan-x pan-y; }

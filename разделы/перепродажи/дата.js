@@ -28,3 +28,27 @@ function createReportDatePicker(onChange) {
         return input.value;
     };
 }
+
+const reportDayMilliseconds = 86400000;
+const dayStarts = new Map();
+
+function reportDayStart(day, timeZone) {
+    const key = `${timeZone ?? ''}:${day}`;
+    if (!dayStarts.has(key)) {
+        const utc = Date.parse(day + 'T00:00:00Z');
+        // Ищем начало календарного дня с учётом часового пояса и смены смещения.
+        let low = utc - 2 * reportDayMilliseconds;
+        let high = utc + 2 * reportDayMilliseconds;
+        while (high - low > 1) {
+            const middle = Math.floor((low + high) / 2);
+            if (reportDayKey(middle, timeZone) < day) low = middle;
+            else high = middle;
+        }
+        dayStarts.set(key, high);
+    }
+    return dayStarts.get(key);
+}
+
+function nextReportDay(day) {
+    return new Date(Date.parse(day + 'T00:00:00Z') + reportDayMilliseconds).toISOString().slice(0, 10);
+}

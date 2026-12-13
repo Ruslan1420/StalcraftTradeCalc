@@ -28,13 +28,19 @@ class TradeChart {
     constructor(id, priceHistory = false) {
         this.root = document.getElementById(id);
         this.priceHistory = priceHistory;
+        this.calendarDays = id === 'profit-plot' && !priceHistory;
         this.root.innerHTML = `<div class="plot-controls">
             <button type="button" data-action="out" aria-label="Отдалить график">−</button>
             <output>1×</output><button type="button" data-action="in" aria-label="Приблизить график">+</button>
             <button type="button" data-action="reset">Весь график</button></div>
-            <div class="plot-stage"><svg role="group" aria-label="График сделок"></svg>
-            <div class="plot-tip" role="tooltip" hidden><strong></strong><time></time><b></b><span></span></div></div>
+            <div class="plot-scroll"><div class="plot-stage"><svg role="group" aria-label="График сделок"></svg>
+            <div class="plot-tip" role="tooltip" hidden><strong></strong><time></time><b></b><span></span></div></div></div>
             <p class="plot-empty"></p>`;
+        this.scroll = this.root.querySelector('.plot-scroll');
+        if (this.calendarDays) {
+            this.scroll.tabIndex = 0;
+            this.scroll.setAttribute('aria-label', 'Горизонтальная прокрутка общего графика');
+        }
         this.stage = this.root.querySelector('.plot-stage');
         this.svg = this.stage.querySelector('svg');
         this.tip = this.stage.querySelector('.plot-tip');
@@ -49,7 +55,7 @@ class TradeChart {
             if (action === 'in') this.setZoom(this.zoom * 2);
         };
         this.svg.addEventListener('wheel', event => {
-            if (!event.deltaY) return;
+            if (!event.deltaY || (this.calendarDays && (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)))) return;
             event.preventDefault();
             const position = this.position(event);
             this.setZoom(this.zoom * (event.deltaY < 0 ? 2 : 0.5), position.x, position.y);
@@ -78,11 +84,12 @@ class TradeChart {
     update(sales, emptyMessage) {
         this.points = sales.slice().reverse().sort((a, b) => a.time - b.time);
         const present = this.points.length > 0;
-        this.stage.hidden = this.controls.hidden = !present;
+        this.scroll.hidden = this.controls.hidden = !present;
         this.empty.hidden = present;
         this.tip.hidden = true;
         if (!present) {
             this.zoom = 1;
+            this.stage.style.minWidth = '';
             this.empty.textContent = emptyMessage ?? (this.root.id === 'day-plot'
                 ? 'За выбранный день сделок нет.'
                 : 'График появится после первой сделки с датой.');
@@ -97,6 +104,11 @@ class TradeChart {
         const pad = Math.max(1000,(last - first) * 0.025);
         this.xMin = first - pad;
         this.xSpan = last - first + pad * 2;
+        if (this.calendarDays) {
+            this.xMin = reportDayStart(reportDayKey(first, this.timeZone), this.timeZone);
+            const end = reportDayStart(nextReportDay(reportDayKey(last, this.timeZone)), this.timeZone);
+            this.xSpan = end - this.xMin;
+        }
         const margin = Math.max(1,(high-low)*0.05);
         this.yMin = this.priceHistory ? 0 : low - margin;
         this.ySpan = high + margin - this.yMin;
@@ -122,6 +134,7 @@ class TradeChart {
         this.cy += (y-0.5)*this.ySpan*(1/old-1/this.zoom);
         if (this.zoom === 1) this.center();
         this.draw();
+        if (this.calendarDays && this.zoom === 1) this.scroll.scrollLeft = 0;
     }
 
     showPoint(target) {
@@ -142,17 +155,25 @@ class TradeChart {
         details.textContent = p.details ?? split;
         details.hidden = !details.textContent;
         this.tip.hidden = false;
-        this.tip.style.left = clamp(Number(target.getAttribute('cx'))+10,0,this.stage.clientWidth-this.tip.offsetWidth)+'px';
+        const visibleLeft = this.calendarDays ? this.scroll.scrollLeft : 0;
+        const visibleRight = this.calendarDays ? visibleLeft + this.scroll.clientWidth : this.stage.clientWidth;
+        this.tip.style.left = clamp(Number(target.getAttribute('cx'))+10,visibleLeft,Math.max(visibleLeft,visibleRight-this.tip.offsetWidth))+'px';
         this.tip.style.top = clamp(Number(target.getAttribute('cy'))-this.tip.offsetHeight-8,0,this.stage.clientHeight-this.tip.offsetHeight)+'px';
     }
 
     draw() {
+        if (!this.points.length) return;
+        const dx = this.xSpan / this.zoom, dy = this.ySpan / this.zoom;
+        if (this.calendarDays) {
+            // Оставляем достаточно места для подписи каждого календарного дня.
+            this.stage.style.minWidth = `${Math.ceil(dx / reportDayMilliseconds) * 96 + 136}px`;
+            this.root.classList.toggle('plot-zoomed', this.zoom > 1);
+        }
         const width = this.stage.clientWidth;
         const height = this.stage.clientHeight;
         const bottom = height - 41;
-        if (!this.points.length || !width || bottom <= plotTop) return;
+        if (!width || bottom <= plotTop) return;
         this.tip.hidden = true;
-        const dx = this.xSpan / this.zoom, dy = this.ySpan / this.zoom;
         this.cx = clamp(this.cx,this.xMin+dx/2,this.xMin+this.xSpan-dx/2);
         this.cy = clamp(this.cy,this.yMin+dy/2,this.yMin+this.ySpan-dy/2);
         const x0 = this.cx-dx/2, y0 = this.cy-dy/2;
@@ -172,12 +193,24 @@ class TradeChart {
             const value=i*step, y=Y(value);
             output.push(`<path class="plot-grid" d="M${this.left} ${y}h${this.w}"/><text x="${this.left-6}" y="${y+4}" text-anchor="end">${label(value)}</text>`);
         }
-        const ticks = Math.max(1,Math.min(6,Math.floor(this.w / 106)));
-        const dateOptions = dx>=86400000*ticks ? {day:'2-digit',month:'2-digit',year:'2-digit'} : {hour:'2-digit',minute:'2-digit',second:'2-digit',...(dx<ticks*1000 ? {fractionalSecondDigits:3} : {})};
-        const timeFormat = new Intl.DateTimeFormat('ru-RU', {...dateOptions, timeZone: this.timeZone});
-        for(let i=0;i<=ticks;i++) {
-            const x=this.left+this.w*i/ticks;
-            output.push(`<path class="plot-grid" d="M${x} ${plotTop}V${bottom+4}"/><text x="${x}" y="${bottom+19}" text-anchor="${i===0?'start':i===ticks?'end':'middle'}">${timeFormat.format(x0+dx*i/ticks)}</text>`);
+        if (this.calendarDays && (this.zoom === 1 || dx >= reportDayMilliseconds)) {
+            const dateFormat = new Intl.DateTimeFormat('ru-RU', {day:'2-digit', month:'2-digit', year:'2-digit', timeZone: this.timeZone});
+            for (let day = reportDayKey(x0, this.timeZone); ; day = nextReportDay(day)) {
+                const time = reportDayStart(day, this.timeZone);
+                if (time > x0 + dx) break;
+                if (time < x0 || reportDayKey(time, this.timeZone) !== day) continue;
+                const x = X(time);
+                const anchor = x - this.left < 38 ? 'start' : width - x < 50 ? 'end' : 'middle';
+                output.push(`<path class="plot-grid" data-day="${day}" d="M${x} ${plotTop}V${bottom+4}"/><text x="${x}" y="${bottom+19}" text-anchor="${anchor}">${dateFormat.format(time)}</text>`);
+            }
+        } else {
+            const ticks = Math.max(1,Math.min(6,Math.floor(this.w / 106)));
+            const dateOptions = dx>=86400000*ticks ? {day:'2-digit',month:'2-digit',year:'2-digit'} : {hour:'2-digit',minute:'2-digit',second:'2-digit',...(dx<ticks*1000 ? {fractionalSecondDigits:3} : {})};
+            const timeFormat = new Intl.DateTimeFormat('ru-RU', {...dateOptions, timeZone: this.timeZone});
+            for(let i=0;i<=ticks;i++) {
+                const x=this.left+this.w*i/ticks;
+                output.push(`<path class="plot-grid" d="M${x} ${plotTop}V${bottom+4}"/><text x="${x}" y="${bottom+19}" text-anchor="${i===0?'start':i===ticks?'end':'middle'}">${timeFormat.format(x0+dx*i/ticks)}</text>`);
+            }
         }
         const clip = this.root.id+'-clip';
         output.push(`<path class="plot-axis" d="M${this.left} ${plotTop}V${bottom}"/><text x="${width-16}" y="${height-3}" text-anchor="end">Время</text>
