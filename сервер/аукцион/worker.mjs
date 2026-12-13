@@ -159,7 +159,9 @@ export class InvestorReport {
                     (investor.balances === undefined || (investor.balances &&
                         nonNegative(investor.balances.capital) && nonNegative(investor.balances.reinvested) &&
                         nonNegative(investor.balances.rateBps) && investor.balances.rateBps <= 10000 &&
-                        typeof investor.balances.reinvest === 'boolean')) &&
+                        typeof investor.balances.reinvest === 'boolean' &&
+                        (investor.balances.accrued === undefined || nonNegative(investor.balances.accrued)) &&
+                        (investor.balances.paid === undefined || nonNegative(investor.balances.paid)))) &&
                     investor.days && typeof investor.days === 'object' && !Array.isArray(investor.days) &&
                     Object.entries(investor.days).every(([day, amount]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && nonNegative(amount)))) {
                 return new Response(null, {status:400});
@@ -169,7 +171,9 @@ export class InvestorReport {
             report.investors = investors.map(({name, archived, total, days, balances}) => ({
                 name, archived, total, days, ...(balances === undefined ? {} : {balances: {
                     capital: balances.capital, reinvested: balances.reinvested,
-                    rateBps: balances.rateBps, reinvest: balances.reinvest
+                    rateBps: balances.rateBps, reinvest: balances.reinvest,
+                    ...(balances.accrued === undefined ? {} : {accrued: balances.accrued}),
+                    ...(balances.paid === undefined ? {} : {paid: balances.paid})
                 }})
             }));
         }
