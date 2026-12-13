@@ -1,5 +1,6 @@
 function initDeals() {
     cleanupArchivedTestInvestor();
+    transferArchivedLenya();
     const itemNameInput = document.getElementById('item-name');
     const buyPriceInput = document.getElementById('buy-price');
     const sellPriceInput = document.getElementById('sell-price');

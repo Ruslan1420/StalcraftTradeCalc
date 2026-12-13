@@ -25,7 +25,8 @@ function initSharing() {
                 }
                 return {name: account.name, archived: Boolean(account.archived), total: account.total, days,
                     balances: {capital: account.capital, reinvested: account.reinvested,
-                        rateBps: account.rateBps, reinvest: Boolean(account.reinvest)}};
+                        rateBps: account.rateBps, reinvest: Boolean(account.reinvest),
+                        accrued: account.accrued, paid: account.paid}};
             });
         return {rows, investors, timeZone};
     }

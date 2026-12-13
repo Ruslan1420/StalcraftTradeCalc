@@ -53,7 +53,43 @@ function getInvestorAccounts(profiles, deals) {
             }
         }
     }
+    for (const account of accounts.values()) {
+        account.paid = account.dividendsPaid ?? 0;
+        account.payable = Math.max(0, account.total - account.reinvested + (account.dividendAdjustment ?? 0) - account.paid);
+        account.accrued = account.payable + (account.reinvest ? account.reinvested : 0);
+    }
     return [...accounts.values()];
+}
+
+function transferDividendBalance(profiles, deals, sourceId, targetId) {
+    const accounts = getInvestorAccounts(profiles, deals);
+    const source = accounts.find(account => account.id === sourceId && account.archived);
+    const target = accounts.find(account => account.id === targetId && !account.archived);
+    if (!source || !target || !source.payable) return null;
+    const amount = source.payable;
+    return {
+        amount,
+        profiles: profiles.map(profile => {
+            if (profile.id === sourceId) return {...profile, dividendAdjustment: (profile.dividendAdjustment ?? 0) - amount};
+            if (profile.id === targetId) return {...profile, dividendAdjustment: (profile.dividendAdjustment ?? 0) + amount};
+            return profile;
+        })
+    };
+}
+
+// Переносим невыплаченные начисления двух конкретных записей, созданных владельцем.
+function transferArchivedLenya() {
+    const key = 'stalcraft_lenya_dividend_transfer_v1';
+    if (siteStorage.read(key)) return;
+    const profiles = siteStorage.read(investorStorageKey, []);
+    const normalize = name => name.trim().toLowerCase().replaceAll('ё', 'е');
+    const archived = profiles.filter(profile => profile.archived && /^леня(?:\s|$)/.test(normalize(profile.name)));
+    const exact = archived.filter(profile => normalize(profile.name) === 'леня 13.12.2026');
+    const sources = exact.length ? exact : archived;
+    const targets = profiles.filter(profile => !profile.archived && normalize(profile.name) === 'леня 13.12.2026 (начиная с утра)');
+    if (sources.length !== 1 || targets.length !== 1) return;
+    const transfer = transferDividendBalance(profiles, siteStorage.read('stalcraft_resells', []), sources[0].id, targets[0].id);
+    if (!transfer || siteStorage.write(investorStorageKey, transfer.profiles)) siteStorage.write(key, true);
 }
 
 function initInvestors(onChange) {
@@ -133,10 +169,19 @@ function initInvestors(onChange) {
                 <dl class="investor-balances">
                     <div><dt>Текущий вклад</dt><dd></dd></div>
                     <div><dt>Начислено всего</dt><dd></dd></div>
+                    <div><dt>Выплачено всего</dt><dd></dd></div>
                     <div><dt>Добавлено ко вкладу</dt><dd></dd></div>
                     <div><dt>Процент прибыли</dt><dd></dd></div>
                 </dl>
-                <div class="investor-card-setting"><label class="checkbox"><input type="checkbox"> Реинвестировать прибыль</label></div>
+                <div class="investor-card-setting investor-dividend-actions">
+                    <label class="checkbox"><input type="checkbox"> Реинвестировать прибыль</label>
+                    <button type="button" class="add-btn investor-payout" hidden>Выплатить дивиденды</button>
+                </div>
+                <div class="investor-dividend-transfer" hidden>
+                    <label>Перенести начисления <select aria-label="Инвестор для переноса начислений"><option value="">Выберите активного инвестора</option></select></label>
+                    <button type="button" class="clear-btn" disabled>Перенести</button>
+                </div>
+                <p class="investor-note investor-transfer-note" hidden></p>
                 <details><summary>История начислений</summary>
                     <p class="investor-note">Начислений пока нет.</p>
                     <div class="table-container" hidden><table>
@@ -172,10 +217,75 @@ function initInvestors(onChange) {
                 archive.focus();
                 status.textContent = 'Инвестор удалён из архива.';
             };
-            [account.capital, account.total, account.reinvested, account.rateBps].forEach((value, i) => {
-                card.querySelectorAll('dd')[i].textContent = i === 3 ? percent(value) : formatMoney(value);
+            [account.capital, account.accrued, account.paid, account.reinvested, account.rateBps].forEach((value, i) => {
+                card.querySelectorAll('dd')[i].textContent = i === 4 ? percent(value) : formatMoney(value);
             });
-            const toggle = card.querySelector('input');
+            const payout = card.querySelector('.investor-payout');
+            payout.hidden = Boolean(account.reinvest);
+            payout.disabled = account.payable <= 0;
+            payout.onclick = () => {
+                const profiles = siteStorage.read(investorStorageKey, []);
+                const latestDeals = siteStorage.read('stalcraft_resells', []);
+                const current = getInvestorAccounts(profiles, latestDeals).find(entry => entry.id === account.id);
+                if (!current || current.reinvest || !current.payable) { refresh(latestDeals); return; }
+                const amount = current.payable;
+                if (!confirm(`Отметить выплату дивидендов «${current.name}» на сумму ${formatMoney(amount)}?`)) return;
+                // Повторно читаем данные после подтверждения, чтобы не учесть выплату дважды.
+                const saved = siteStorage.read(investorStorageKey, []);
+                const latest = getInvestorAccounts(saved, siteStorage.read('stalcraft_resells', []))
+                    .find(entry => entry.id === current.id);
+                if (!latest || latest.reinvest || latest.payable !== amount) {
+                    refresh(siteStorage.read('stalcraft_resells', []));
+                    status.textContent = 'Сумма начислений изменилась. Проверьте её и повторите выплату.';
+                    return;
+                }
+                if (!siteStorage.write(investorStorageKey, saved.map(profile => profile.id === current.id
+                    ? {...profile, dividendsPaid: latest.paid + amount} : profile))) {
+                    status.textContent = 'Не удалось сохранить выплату.';
+                    return;
+                }
+                refresh(siteStorage.read('stalcraft_resells', []));
+                onChange();
+                status.textContent = `Выплачено ${formatMoney(amount)} · ${current.name}.`;
+            };
+            const transferPanel = card.querySelector('.investor-dividend-transfer');
+            const activeAccounts = accounts.filter(entry => !entry.archived);
+            transferPanel.hidden = !account.archived || !account.payable || !activeAccounts.length;
+            const targetSelect = transferPanel.querySelector('select');
+            const transferButton = transferPanel.querySelector('button');
+            for (const target of transferPanel.hidden ? [] : activeAccounts) {
+                const option = document.createElement('option');
+                option.value = target.id;
+                option.textContent = target.name;
+                targetSelect.append(option);
+            }
+            targetSelect.onchange = () => { transferButton.disabled = !targetSelect.value; };
+            transferButton.onclick = () => {
+                const targetId = targetSelect.value;
+                const target = activeAccounts.find(entry => entry.id === targetId);
+                if (!target || !confirm(`Перенести невыплаченные ${formatMoney(account.payable)} от «${account.name}» к «${target.name}»?`)) return;
+                const profiles = siteStorage.read(investorStorageKey, []);
+                const latestDeals = siteStorage.read('stalcraft_resells', []);
+                const transfer = transferDividendBalance(profiles, latestDeals, account.id, targetId);
+                if (!transfer || transfer.amount !== account.payable) {
+                    refresh(latestDeals);
+                    status.textContent = 'Начисления изменились. Проверьте сумму переноса.';
+                    return;
+                }
+                if (!siteStorage.write(investorStorageKey, transfer.profiles)) {
+                    status.textContent = 'Не удалось сохранить перенос начислений.';
+                    return;
+                }
+                refresh(latestDeals);
+                onChange();
+                status.textContent = `Перенесено ${formatMoney(transfer.amount)} · ${target.name}.`;
+            };
+            const transferNote = card.querySelector('.investor-transfer-note');
+            const adjustment = account.dividendAdjustment ?? 0;
+            transferNote.hidden = !adjustment;
+            transferNote.textContent = adjustment > 0 ? `Перенесено из архива: ${formatMoney(adjustment)}`
+                : `Передано другому инвестору: ${formatMoney(-adjustment)}`;
+            const toggle = card.querySelector('input[type="checkbox"]');
             if (viewingArchive) toggle.disabled = true;
             toggle.checked = account.reinvest;
             toggle.onchange = () => {

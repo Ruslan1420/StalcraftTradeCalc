@@ -113,3 +113,14 @@ th { color: var(--muted); font-size: 14px; }
 #profit-plot { min-width: 0; }
 #profit-plot .plot-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-color: #8c6b3b var(--panel); padding-bottom: 8px; }
 #profit-plot:not(.plot-zoomed) svg { touch-action: pan-x pan-y; }
+
+.investor-dividend-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.investor-payout { margin-top: 0; background: var(--amber); color: #241a0a; box-shadow: 0 0 14px #efbf6899; }
+.investor-payout:not(:disabled) { animation: dividend-glow 1.8s ease-in-out infinite alternate; }
+.investor-payout:disabled { opacity: .45; box-shadow: none; cursor: default; }
+@keyframes dividend-glow { from { box-shadow: 0 0 5px #efbf6855; } to { box-shadow: 0 0 18px #efbf68aa; } }
+@media (prefers-reduced-motion: reduce) { .investor-payout:not(:disabled) { animation: none; } }
+.investor-dividend-transfer { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 12px 0; }
+.investor-dividend-transfer label { color: var(--muted); font-size: .875rem; }
+.investor-dividend-transfer select { display: block; margin-top: 4px; width: auto; max-width: 100%; }
+.investor-transfer-note { margin-bottom: 12px; }

@@ -44,6 +44,7 @@ function renderInvestors(investors, day) {
                 <div><dt>Текущий вклад</dt><dd></dd></div>
                 <div><dt>За выбранный день</dt><dd></dd></div>
                 <div><dt>Начислено всего</dt><dd></dd></div>
+                <div><dt>Выплачено всего</dt><dd></dd></div>
                 <div><dt>Добавлено ко вкладу</dt><dd></dd></div>
                 <div><dt>Процент прибыли</dt><dd></dd></div>
             </dl>
@@ -56,7 +57,7 @@ function renderInvestors(investors, day) {
             </details>`;
         card.querySelector('h3').textContent = investor.name;
         const balances = investor.balances;
-        const values = [money(balances?.capital), money(investor.days?.[day] ?? 0), money(investor.total),
+        const values = [money(balances?.capital), money(investor.days?.[day] ?? 0), money(balances?.accrued ?? investor.total), money(balances?.paid),
             money(balances?.reinvested), Number.isFinite(balances?.rateBps) ? percent.format(balances.rateBps / 100) + '%' : '—'];
         card.querySelectorAll('dd').forEach((cell, i) => { cell.textContent = values[i]; });
         const status = card.querySelector('.report-reinvest-status');
