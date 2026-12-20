@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="общие/оформление.css">
     <link rel="stylesheet" href="разделы/калькулятор/калькулятор.css">
     <link rel="stylesheet" href="разделы/перепродажи/перепродажи.css?v=22">
-    <link rel="stylesheet" href="разделы/аукцион/аукцион.css?v=3">
+    <link rel="stylesheet" href="разделы/аукцион/аукцион.css?v=4">
     <link rel="stylesheet" href="общие/компоновка.css?v=16">
     
     
@@ -425,8 +425,6 @@
             </div>
             <section id="auction-mode" class="mode-panel" data-api="https://stalcraft-trade-calc-auction.dypvmain.workers.dev">
                 <div class="section-heading"><h1>Аукцион</h1><p>Текущие лоты и история продаж · RU</p></div>
-                <div class="auction-closure-zone">
-                <div class="auction-locked-content" inert>
                 <nav class="report-nav" aria-label="Данные аукциона">
                     <button type="button" aria-controls="auction-lots" aria-pressed="true">Текущие лоты</button>
                     <button type="button" aria-controls="auction-history" aria-pressed="false">История продаж</button>
@@ -483,15 +481,6 @@
                         <button id="auction-refresh" type="button" hidden>Обновить</button>
                         <button id="auction-more" type="button" hidden>Загрузить ещё</button>
                     </div>
-                </div>
-                </div>
-                <div class="auction-cordon" role="status">
-                    <div class="auction-cordon-band cordon-one" aria-hidden="true"></div>
-                    <div class="auction-cordon-band cordon-two" aria-hidden="true"></div>
-                    <div class="auction-cordon-notice">
-                        <strong>Закрыто на доработку</strong>
-                    </div>
-                </div>
                 </div>
             </section>
         </main>
